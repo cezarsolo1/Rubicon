@@ -216,6 +216,23 @@ def main():
     legs = ("FL", "FR", "BL", "BR")
     stand_z = (torso_origin[2] - z_foot) / 1000 + 0.005
     mount = np.array([0.0, 904.5, 28.5]) - torso_origin  # top edge of the front plate
+    # Front camera: Luxonis OAK-D Lite (91 x 28 x 17.5 mm, 61 g). The front hip motors leave
+    # only ~80 mm between them, so the camera hangs under the front of the torso on a flat
+    # bracket, its face just ahead of the motors (y = 0.231 m), tilted 15 deg down.
+    # Three cameras like the real device: left/right mono (75 mm baseline) and RGB in the middle.
+    # MuJoCo cameras look along their -Z with +Y up; xyaxes "1 0 0 0 0 1" looks along +Y.
+    oak_cam = lambda n, x, fovy: (f'          <camera name="{n}" pos="{x} 0.009 0" '
+                                  f'xyaxes="1 0 0 0 0 1" fovy="{fovy}"/>\n')
+    cam_xml = ('      <body name="oak_mount" pos="0 0.236 -0.048">\n'
+               '        <geom name="oak_bracket" type="box" size="0.02 0.048 0.0015" pos="0 -0.048 0.018" '
+               'rgba="0.3 0.3 0.32 1" contype="0" conaffinity="0" mass="0.03"/>\n'
+               '        <frame name="oak_tilt" euler="-0.2618 0 0">\n'
+               '          <geom name="oak_housing" type="box" size="0.0455 0.00875 0.014" '
+               'rgba="0.12 0.12 0.13 1" contype="0" conaffinity="0" mass="0.061"/>\n'
+               + oak_cam("oak_rgb", 0, 55) + oak_cam("oak_left", -0.0375, 58)
+               + oak_cam("oak_right", 0.0375, 58) +
+               '        </frame>\n'
+               '      </body>\n')
 
     def model_xml(name, with_arm):
         meshes = "\n".join(f'    <mesh name="{n}" file="{n}.stl"/>' for n in sorted(groups))
@@ -260,7 +277,7 @@ def main():
     <body name="torso" pos="0 0 {stand_z:.4f}">
       <freejoint name="root"/>
       <geom mesh="torso" mass="{mass('torso'):.3f}"/>
-{arm_body}{chr(10).join(leg_xml(leg, 6) for leg in legs)}
+{cam_xml}{arm_body}{chr(10).join(leg_xml(leg, 6) for leg in legs)}
     </body>
   </worldbody>
 

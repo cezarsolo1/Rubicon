@@ -39,6 +39,15 @@
     <body name="torso" pos="0 0 0.2480">
       <freejoint name="root"/>
       <geom mesh="torso" mass="2.600"/>
+      <body name="oak_mount" pos="0 0.236 -0.048">
+        <geom name="oak_bracket" type="box" size="0.02 0.048 0.0015" pos="0 -0.048 0.018" rgba="0.3 0.3 0.32 1" contype="0" conaffinity="0" mass="0.03"/>
+        <frame name="oak_tilt" euler="-0.2618 0 0">
+          <geom name="oak_housing" type="box" size="0.0455 0.00875 0.014" rgba="0.12 0.12 0.13 1" contype="0" conaffinity="0" mass="0.061"/>
+          <camera name="oak_rgb" pos="0 0.009 0" xyaxes="1 0 0 0 0 1" fovy="55"/>
+          <camera name="oak_left" pos="-0.0375 0.009 0" xyaxes="1 0 0 0 0 1" fovy="58"/>
+          <camera name="oak_right" pos="0.0375 0.009 0" xyaxes="1 0 0 0 0 1" fovy="58"/>
+        </frame>
+      </body>
       <body name="FL_hip" pos="-0.075 0.20261 5.722e-08">
         <joint name="FL_abduct" axis="0 1 0" range="-0.6 0.6"/>
         <geom mesh="FL_hip" mass="0.450"/>

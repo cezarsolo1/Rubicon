@@ -9,7 +9,9 @@ construction tasks (see README.md).
 - Sim: MuJoCo. Visualisation/recording: Foxglove (MCAP).
 - Development is native (no containers). Fleet management later with balenaCloud (containers).
 - Hardware: 12 × RobStride 00 motors over CAN (3 per leg: abduct, hip, knee), Bosch BNO055 IMU,
-  Raspberry Pi onboard, camera on the base, RoArm-M2-S arm (ESP32, serial JSON).
+  Raspberry Pi onboard, Luxonis OAK-D Lite stereo camera under the front of the torso
+  (cameras `oak_rgb`, `oak_left`, `oak_right` in sim), wrist camera on the arm (`arm_wrist_cam`,
+  model not chosen yet), RoArm-M2-S arm (ESP32, serial JSON).
 - Walking: RL PPO policy, ONNX, 50 Hz, MIT (impedance) mode, trained **without** the arm.
   A policy trained with the arm comes later.
 - Full requirements: `control/REQUIREMENTS.md` (draft, written together with the user;
@@ -49,5 +51,5 @@ As of 2026-11-26:
   2. Interface spec: iceoryx2 services, message types, rates, mode state machine.
   3. Milestones M1–M6 (plumbing → stand → walk → arm → safety → first Rust process), then tickets.
 - Still unknown: the PPO policy's observation/action definition (in the user's training code,
-  not in this repo), CAN adapter and bus count, Pi model, BNO055 I²C vs UART, camera model.
+  not in this repo), CAN adapter and bus count, Pi model, BNO055 I²C vs UART, wrist camera model.
 - The Jira MCP server needs Docker, which isn't installed; tickets go in a markdown file for now.

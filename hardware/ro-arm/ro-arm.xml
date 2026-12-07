@@ -54,6 +54,15 @@
               <geom mesh="gripper_link" rgba="0.22 0.22 0.22 1"/>
             </body>
             <site name="tcp" pos="0.002 -0.2802 0" size="0.005" rgba="1 0 0 1"/>
+            <!-- Wrist camera (placeholder, small USB-sized module): on the side of the forearm
+                 opposite the moving jaw, looking over the fixed jaw at the grasp point.
+                 The moving jaw opens toward -Z of link3, so the camera sits at +X/+Z. -->
+            <body name="wrist_cam_mount" pos="0.045 -0.16 0.02">
+              <geom name="wrist_cam_housing" type="box" size="0.012 0.012 0.008" pos="0.0022 0.0083 0.0026"
+                    xyaxes="-0.9657 0.2595 0 -0.075 -0.279 0.9574"
+                    rgba="0.12 0.12 0.13 1" contype="0" conaffinity="0" mass="0.02"/>
+              <camera name="wrist_cam" xyaxes="-0.9657 0.2595 0 -0.075 -0.279 0.9574" fovy="75"/>
+            </body>
           </body>
         </body>
       </body>
