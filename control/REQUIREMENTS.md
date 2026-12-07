@@ -21,7 +21,7 @@ mowing, …), and the TypeScript app's own features (it connects through the gat
 |---|---|---|---|
 | **P1: prototype** | Python | MuJoCo sim only | Full stack works in sim: stand, sit, **walk with the PPO policy**, arm moves and detects contact |
 | **P2: migration** | Rust, one process at a time, alongside the remaining Python processes | Sim, then hardware | Meet the real-time requirements (§5) |
-| **P3: hardware** | Rust for the real-time path; Python allowed for non-real-time tools | Robot | Run on the Raspberry Pi |
+| **P3: hardware** | Rust for the real-time path; Python allowed for non-real-time tools | Robot | Run on the Jetson Orin Nano |
 
 - **PH-1** Every message type is defined once in a language-neutral schema, and both the
   Python `ctypes` structs and the Rust `#[repr(C)]` structs are generated from it, so the
@@ -47,12 +47,12 @@ mowing, …), and the TypeScript app's own features (it connects through the gat
 | Component | Hardware | Interface | Notes |
 |---|---|---|---|
 | Legs | 12 × **RobStride 00** (3 per leg: abduction, hip, knee) | CAN, 1 Mbit/s | Torque/speed limits from the datasheet *(to fill in)* |
-| CAN adapter | **[OPEN]** | USB or SPI HAT | The Pi has no built-in CAN (§10 risk R-2) |
+| CAN adapter | 5-channel USB gs_usb / candleLight adapter | USB, SocketCAN (`can0`…`can4`) | All 12 motors currently on one channel through a hub (§10 risk R-2) |
 | Arm | Waveshare RoArm-M2-S (4 servos, ESP32) | USB serial (JSON) or Wi-Fi **[OPEN]** | Low rate, low torque |
 | Arm contact sensing | **[OPEN]**: servo load feedback and/or a force sensor at the gripper | — | §6.4 |
-| IMU | **Bosch BNO055** (GY-BNO055 board) | I²C or UART **[OPEN]** | Fused orientation output up to 100 Hz (§10 risk R-3) |
+| IMU | **Bosch BNO055** (generic board, no PS0/PS1 pins) | I²C (Jetson header pins 3/5, bus 7, address 0x28 or 0x29) | Fused orientation output up to 100 Hz (§10 risk R-3) |
 | Camera | **[OPEN]** model, on the robot base | USB or CSI | §6.6 |
-| Onboard computer | **Raspberry Pi** (model **[OPEN]**) | — | Linux; real-time kernel **[OPEN]** |
+| Onboard computer | **NVIDIA Jetson Orin Nano 8 GB** (JetPack 6) | — | Linux; real-time kernel **[OPEN]** |
 | Simulation | MuJoCo: `hardware/dog_with_arm.xml` | Python bindings | Stands in for all hardware |
 
 Joint naming follows the sim model: `{FL,FR,BL,BR}_{abduct,hip,knee}` and
@@ -91,7 +91,7 @@ Joint naming follows the sim model: `{FL,FR,BL,BR}_{abduct,hip,knee}` and
 ## 5. Performance requirements
 
 In P1 (Python, sim only) these are relaxed: the stack runs in lock-step with the sim and
-only needs to keep up with the policy rate. P2/P3 must meet them on the Pi.
+only needs to keep up with the policy rate. P2/P3 must meet them on the Jetson.
 
 - **PR-1** Motor loop (command + feedback for all 12 motors): **≥ 200 Hz** *(est.)*. The RL
   policy runs slower (PR-2), and RobStride motors close their own position/velocity loop in
@@ -213,7 +213,7 @@ only needs to keep up with the policy rate. P2/P3 must meet them on the Pi.
 
 ### Now: native development
 - **DEP-1** Development is **native**: every process runs directly on the host OS (the
-  development machine in P1, the Raspberry Pi in P3), started from the source tree,
+  development machine in P1, the Jetson Orin Nano in P3), started from the source tree,
   without containers.
 - **DEP-2** The native setup is reproducible: one setup script/lockfile installs the
   dependencies (Python environment, iceoryx2, MuJoCo, ONNX Runtime), and one launch
@@ -225,7 +225,7 @@ only needs to keep up with the policy rate. P2/P3 must meet them on the Pi.
 
 ### Later: fleet management with balenaCloud
 - **DEP-4** The robots are later managed as a fleet with **balenaCloud**: balenaOS on each
-  Pi, the stack deployed as containers, over-the-air updates, and per-device configuration
+  Jetson, the stack deployed as containers, over-the-air updates, and per-device configuration
   through balena environment variables.
 - **DEP-5** The process boundaries (§4) map directly to containers, or to a few containers
   grouping processes, without code changes.
@@ -244,15 +244,16 @@ only needs to keep up with the policy rate. P2/P3 must meet them on the Pi.
 
 ## 10. Risks
 
-- **R-1 Raspberry Pi real-time performance.** PR-1 to PR-5 on a Pi need a real-time
+- **R-1 Jetson real-time performance.** PR-1 to PR-5 on the Jetson need a real-time
   kernel, isolated CPU cores, and Rust in the real-time path. The camera stream and Foxglove
   bridge must not starve the control loop.
-- **R-2 CAN on the Pi.** The Pi has no built-in CAN. SPI HATs based on the MCP2515 chip
-  struggle at high frame rates on a 1 Mbit/s bus. A USB-CAN adapter, or a HAT with a
-  faster controller, is likely needed, with 2 buses for PR-6.
-- **R-3 BNO055 on the Pi.** The BNO055 uses I²C clock stretching, which the Pi's I²C
-  controller handles poorly. UART mode is the usual workaround. Its fused output tops out
-  at 100 Hz, which is enough for a 50 Hz policy.
+- **R-2 CAN bus load.** The USB gs_usb adapter works on the development machine (one
+  request/reply ≈ 0.55 ms). With all 12 motors on one channel, a read + command for every
+  motor takes ≈ 13 ms, enough for 50 Hz but not for PR-1; one leg per channel brings it to
+  ≈ 3.3 ms. Still to check: the gs_usb driver in the Jetson's kernel.
+- **R-3 BNO055 over I²C.** The BNO055 uses I²C clock stretching; the board in use cannot
+  switch to UART. Verify reliable reads on the Jetson's I²C bus before relying on it. Its
+  fused output tops out at 100 Hz, which is enough for a 50 Hz policy.
 - **R-4 Sim-to-real gap for the policy.** The policy only transfers if the sim matches the
   training setup (FR-6, FR-9) and the real robot (masses, motor gains, latency).
 - **R-5 iceoryx2 across balena containers.** Zero-copy needs the containers to share
@@ -261,17 +262,16 @@ only needs to keep up with the policy rate. P2/P3 must meet them on the Pi.
 - **R-6 Real-time on balenaOS.** balenaOS ships its own kernel, so a real-time kernel and
   CPU isolation (R-1) may not be available or easy to configure. Real-time scheduling
   inside containers also needs extra privileges. Check what balenaOS supports on the
-  chosen Pi before P3; this could decide whether the real-time path needs another approach.
+  Jetson Orin Nano before P3; this could decide whether the real-time path needs another approach.
 
 ## 11. Open questions
 
-1. **Policy observation/action definition:** the ONNX file shows the input and output
-   sizes, but not their meaning (order, scaling, default pose, Kp/Kd, history length).
-   These must come from the training code/config. Where is that, and in which simulator was
-   it trained?
-2. **CAN:** which adapter, and how many buses?
-3. **Pi:** which model (Pi 5 assumed)? Real-time kernel?
-4. **BNO055:** wired over I²C or UART?
+1. ~~Policy observation/action definition~~: answered in
+   `control/policy/round1/rs_dog_policy.json` (trained in MuJoCo with mjlab).
+2. **CAN:** ~~which adapter~~ (USB gs_usb, see `control/motors/CAN.md`). One channel
+   through a hub, or one leg per channel?
+3. **Onboard computer:** ~~which~~ (Jetson Orin Nano 8 GB). Real-time kernel?
+4. ~~BNO055: I²C or UART?~~ I²C (the board has no mode pins).
 5. **Arm contact sensing:** servo load feedback only, or add a force sensor at the gripper?
    Which tasks need what force accuracy?
 6. **Camera:** model, resolution, frame rate, and what it is used for (operator view,

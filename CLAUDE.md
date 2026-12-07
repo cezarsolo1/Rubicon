@@ -9,7 +9,7 @@ construction tasks (see README.md).
 - Sim: MuJoCo. Visualisation/recording: Foxglove (MCAP).
 - Development is native (no containers). Fleet management later with balenaCloud (containers).
 - Hardware: 12 × RobStride 00 motors over CAN (3 per leg: abduct, hip, knee), Bosch BNO055 IMU,
-  Raspberry Pi onboard, Luxonis OAK-D Lite stereo camera under the front of the torso
+  Jetson Orin Nano 8 GB onboard (JetPack 6), Luxonis OAK-D Lite stereo camera under the front of the torso
   (cameras `oak_rgb`, `oak_left`, `oak_right` in sim), wrist camera on the arm (`arm_wrist_cam`,
   model not chosen yet), RoArm-M2-S arm (ESP32, serial JSON).
 - Walking: RL PPO policy, ONNX, 50 Hz, MIT (impedance) mode, trained **without** the arm.
@@ -51,7 +51,8 @@ Keep this section up to date at the end of each working session.
 As of 2026-12-07:
 - Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on
   one channel through a hub (≈ 13 ms per 50 Hz step). Supply: 10S pack, ≈ 40 V.
-  BNO055 over UART (planned). See `control/motors/CAN.md`.
+  Onboard computer: Jetson Orin Nano. BNO055 over I²C (the board has no UART mode pins).
+  See `control/motors/CAN.md`.
 - Walking: round 1 policy (`control/policy/round1/`) stands and steps on the real robot
   (shuffling gait, feet lift ≈ 1 cm, no IMU yet). Floor torques match the sim closely.
 - Next for walking: IMU in the loop, a better gait (round 2c: trained with the 10 N·m cap,
@@ -66,5 +67,5 @@ As of 2026-11-26:
      tiling = detect contact). Not yet decided.
   2. Interface spec: iceoryx2 services, message types, rates, mode state machine.
   3. Milestones M1–M6 (plumbing → stand → walk → arm → safety → first Rust process), then tickets.
-- Still unknown: Pi model, wrist camera model.
+- Still unknown: wrist camera model, real-time kernel on the Jetson.
 - The Jira MCP server needs Docker, which isn't installed; tickets go in a markdown file for now.
