@@ -24,7 +24,14 @@ construction tasks (see README.md).
   `Full_dog.stl` was removed from the tree; restore with
   `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding.
 - `hardware/dog_with_arm.xml`: dog + arm on the front plate; `hardware/view_dog_arm.py` opens it.
-- `control/`, `app/`, `infra/`, `sim/`: mostly placeholders so far.
+- `hardware/rs_dog_sim/`: the dog model the walking policy was trained on (mjlab `rs_dog.xml`,
+  joint names `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`, built separately from `hardware/dog/`).
+- `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
+  `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
+- `control/policy/round1/`: walking policy ONNX + `rs_dog_policy.json` (observation/action
+  contract) + sim and hardware results.
+- `control/deploy/`: Python deploy scripts (read-only check, stand, air/floor walk, `--sim`).
+- `app/`, `infra/`, `sim/`: placeholders so far.
 
 ## Conventions
 - Python: use the project venv `.venv/` (`.venv/bin/python ...`); it has mujoco and scipy.
@@ -41,6 +48,15 @@ construction tasks (see README.md).
 ## Current status and next steps
 Keep this section up to date at the end of each working session.
 
+As of 2026-12-07:
+- Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on
+  one channel through a hub (≈ 13 ms per 50 Hz step). Supply: 10S pack, ≈ 40 V.
+  BNO055 over UART (planned). See `control/motors/CAN.md`.
+- Walking: round 1 policy (`control/policy/round1/`) stands and steps on the real robot
+  (shuffling gait, feet lift ≈ 1 cm, no IMU yet). Floor torques match the sim closely.
+- Next for walking: IMU in the loop, a better gait (round 2c: trained with the 10 N·m cap,
+  needs 3-step observation history in the deploy code), motor model re-measured at 40 V.
+
 As of 2026-11-26:
 - Done: arm model, articulated dog model, dog + arm scene (all viewable in MuJoCo);
   control requirements draft v0.4.
@@ -50,6 +66,5 @@ As of 2026-11-26:
      tiling = detect contact). Not yet decided.
   2. Interface spec: iceoryx2 services, message types, rates, mode state machine.
   3. Milestones M1–M6 (plumbing → stand → walk → arm → safety → first Rust process), then tickets.
-- Still unknown: the PPO policy's observation/action definition (in the user's training code,
-  not in this repo), CAN adapter and bus count, Pi model, BNO055 I²C vs UART, wrist camera model.
+- Still unknown: Pi model, wrist camera model.
 - The Jira MCP server needs Docker, which isn't installed; tickets go in a markdown file for now.

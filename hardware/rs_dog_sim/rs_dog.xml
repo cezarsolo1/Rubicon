@@ -1,0 +1,187 @@
+<mujoco model="rs_dog">
+  <!-- RS00 dog, built from the one-piece CAD STL by
+       scripts/tools/build_rs_dog_from_stl.py (re-run it after design changes).
+       +x forward, +y left, z up; origin between the four hips at hip height.
+       Joint names follow Go1 so mjlab's quadruped tasks carry over:
+         XX_hip_joint   hip roll (abduction), axis x
+         XX_thigh_joint hip pitch, axis y
+         XX_calf_joint  knee, axis y
+       At all joints = 0 the legs hang straight down, as in the CAD.
+       Meshes are for looks only. Physics uses the mass and collision shapes;
+       masses marked ESTIMATE in the build script should be weighed.
+       Joint ranges are Go1's (the knee always stays bent, Go1-style). -->
+  <compiler angle="radian" meshdir="assets" autolimits="true"/>
+
+  <default>
+    <default class="rs_dog">
+      <joint damping="0.0014"/>
+      <default class="abduction">
+        <joint axis="1 0 0" range="-0.863 0.863"/>
+      </default>
+      <default class="hip_pitch">
+        <joint axis="0 1 0" range="-0.686 4.501"/>
+      </default>
+      <default class="knee">
+        <joint axis="0 1 0" range="-2.818 -0.888"/>
+      </default>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" material="pla"/>
+      </default>
+      <!-- Invisible shapes that carry mass and inertia. -->
+      <default class="mass">
+        <geom contype="0" conaffinity="0" group="4"/>
+      </default>
+      <!-- RS00 housing (57 mm across, 51 mm long), axis along the joint axis. -->
+      <default class="motor">
+        <geom type="cylinder" size="0.0285 0.0255" quat="0.7071 0.7071 0 0" contype="0"
+              conaffinity="0" group="4"/>
+      </default>
+      <default class="collision">
+        <!-- Contact shapes only: no mass unless given (the mass shapes carry it). -->
+        <geom group="3" contype="1" conaffinity="1" density="0"/>
+        <default class="motor_collision">
+          <geom type="cylinder" size="0.0285 0.0255" quat="0.7071 0.7071 0 0"/>
+        </default>
+        <default class="foot">
+          <geom type="sphere" size="0.0165" mass="0.005"/>
+        </default>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="pla" rgba="0.85 0.85 0.88 1"/>
+    <mesh file="trunk.stl"/>
+    <mesh file="FL_hip.stl"/>
+    <mesh file="FL_thigh.stl"/>
+    <mesh file="FL_calf.stl"/>
+    <mesh file="FR_hip.stl"/>
+    <mesh file="FR_thigh.stl"/>
+    <mesh file="FR_calf.stl"/>
+    <mesh file="RL_hip.stl"/>
+    <mesh file="RL_thigh.stl"/>
+    <mesh file="RL_calf.stl"/>
+    <mesh file="RR_hip.stl"/>
+    <mesh file="RR_thigh.stl"/>
+    <mesh file="RR_calf.stl"/>
+  </asset>
+
+  <worldbody>
+    <body name="trunk" pos="0 0 0.263" childclass="rs_dog">
+      <freejoint name="floating_base_joint"/>
+      <camera name="tracking" pos="0.6 -0.9 0.3" xyaxes="0.83 0.55 0 -0.17 0.26 0.95"
+              mode="trackcom"/>
+      <geom class="visual" mesh="trunk"/>
+      <geom name="trunk_collision" class="collision" type="box" size="0.1577 0.1035 0.0285"
+            pos="-1.855e-06 -6.866e-08 0"/>
+      <geom class="motor" pos="0.1226 -0.075 0" quat="0.7071 0 0.7071 0" mass="0.31"/>
+      <geom class="motor" pos="0.1226 0.075 5.722e-08" quat="0.7071 0 0.7071 0" mass="0.31"/>
+      <geom class="mass" type="box" size="0.0145 0.1035 0.0285" pos="0.1431 0 0" mass="0.051"/>
+      <geom class="mass" type="box" size="0.0145 0.1035 0.0285" pos="-0.1432 -1.373e-07 0" mass="0.051"/>
+      <geom class="motor" pos="-0.1227 0.075 5.722e-08" quat="0.7071 0 0.7071 0" mass="0.31"/>
+      <geom class="motor" pos="-0.1227 -0.075 5.722e-08" quat="0.7071 0 0.7071 0" mass="0.31"/>
+      <geom class="mass" type="cylinder" size="0.0125 0.15" pos="-0.00135 -0.0261 -0.008687" quat="0.7071 0 0.7071 0" mass="0.07"/>
+      <geom class="mass" type="cylinder" size="0.0125 0.15" pos="-0.00135 0.0261 -0.008687" quat="0.7071 0 0.7071 0" mass="0.07"/>
+      <!-- Battery (1 kg), controller, IMU and wiring. -->
+      <geom class="mass" type="box" size="0.08 0.04 0.02" pos="0 0 0" mass="1.0"/>
+      <site name="imu" pos="0 0 0" group="5"/>
+
+      <body name="FL_hip" pos="0.2026 0.075 5.722e-08">
+        <joint name="FL_hip_joint" class="abduction"/>
+        <geom class="visual" mesh="FL_hip"/>
+        <geom class="mass" type="box" size="0.03636 0.0317 0.0285" pos="-0.00859 -0.003198 -5.722e-08" mass="0.037"/>
+        <geom class="motor" pos="0 0.001103 -5.722e-08" mass="0.31"/>
+        <body name="FL_thigh" pos="0 0.0316 -5.722e-08">
+          <joint name="FL_thigh_joint" class="hip_pitch"/>
+          <geom class="visual" mesh="FL_thigh"/>
+          <geom class="mass" type="box" size="0.0285 0.0045 0.085" pos="6.104e-08 0 -0.0565" mass="0.04"/>
+          <geom name="FL_thigh_collision" class="collision" type="capsule" fromto="0 0 0 0 0 -0.113" size="0.012"/>
+          <!-- Knee motor at the knee; its housing moves with the upper leg. -->
+          <geom name="FL_knee_motor_collision" class="motor_collision" pos="1.221e-07 -0.0305 -0.113" mass="0.31"/>
+          <body name="FL_calf" pos="0 0 -0.113">
+            <joint name="FL_calf_joint" class="knee"/>
+            <geom class="visual" mesh="FL_calf"/>
+            <geom class="mass" type="box" size="0.0285 0.005 0.07925" pos="6.104e-08 0.0095 -0.05075" mass="0.03"/>
+            <geom name="FL_calf_collision" class="collision" type="capsule" fromto="0 0.0095 0 0 0.0095 -0.1135" size="0.008"/>
+            <geom name="FL_foot_collision" class="foot" pos="6.104e-08 0.0095 -0.1135"/>
+            <site name="FL" pos="6.104e-08 0.0095 -0.1135" type="sphere" size="0.0165" group="5"/>
+          </body>
+        </body>
+      </body>
+      <body name="FR_hip" pos="0.2026 -0.075 0">
+        <joint name="FR_hip_joint" class="abduction"/>
+        <geom class="visual" mesh="FR_hip"/>
+        <geom class="mass" type="box" size="0.03636 0.0317 0.0285" pos="-0.00859 0.003197 0" mass="0.037"/>
+        <geom class="motor" pos="0 -0.001104 0" mass="0.31"/>
+        <body name="FR_thigh" pos="0 -0.0316 0">
+          <joint name="FR_thigh_joint" class="hip_pitch"/>
+          <geom class="visual" mesh="FR_thigh"/>
+          <geom class="mass" type="box" size="0.0285 0.0045 0.085" pos="6.104e-08 0 -0.0565" mass="0.04"/>
+          <geom name="FR_thigh_collision" class="collision" type="capsule" fromto="0 0 0 0 0 -0.113" size="0.012"/>
+          <!-- Knee motor at the knee; its housing moves with the upper leg. -->
+          <geom name="FR_knee_motor_collision" class="motor_collision" pos="0 0.0305 -0.113" mass="0.31"/>
+          <body name="FR_calf" pos="0 0 -0.113">
+            <joint name="FR_calf_joint" class="knee"/>
+            <geom class="visual" mesh="FR_calf"/>
+            <geom class="mass" type="box" size="0.0285 0.005 0.07925" pos="6.104e-08 -0.0095 -0.05075" mass="0.03"/>
+            <geom name="FR_calf_collision" class="collision" type="capsule" fromto="0 -0.0095 0 0 -0.0095 -0.1135" size="0.008"/>
+            <geom name="FR_foot_collision" class="foot" pos="6.104e-08 -0.0095 -0.1135"/>
+            <site name="FR" pos="6.104e-08 -0.0095 -0.1135" type="sphere" size="0.0165" group="5"/>
+          </body>
+        </body>
+      </body>
+      <body name="RL_hip" pos="-0.2026 0.075 5.722e-08">
+        <joint name="RL_hip_joint" class="abduction"/>
+        <geom class="visual" mesh="RL_hip"/>
+        <geom class="mass" type="box" size="0.03636 0.0317 0.0285" pos="0.00859 -0.003198 -5.722e-08" mass="0.037"/>
+        <geom class="motor" pos="0 0.001103 -5.722e-08" mass="0.31"/>
+        <body name="RL_thigh" pos="0 0.0316 -5.722e-08">
+          <joint name="RL_thigh_joint" class="hip_pitch"/>
+          <geom class="visual" mesh="RL_thigh"/>
+          <geom class="mass" type="box" size="0.0285 0.0045 0.085" pos="-6.104e-08 0 -0.0565" mass="0.04"/>
+          <geom name="RL_thigh_collision" class="collision" type="capsule" fromto="0 0 0 0 0 -0.113" size="0.012"/>
+          <!-- Knee motor at the knee; its housing moves with the upper leg. -->
+          <geom name="RL_knee_motor_collision" class="motor_collision" pos="0 -0.0295 -0.113" mass="0.31"/>
+          <body name="RL_calf" pos="0 0 -0.113">
+            <joint name="RL_calf_joint" class="knee"/>
+            <geom class="visual" mesh="RL_calf"/>
+            <geom class="mass" type="box" size="0.0285 0.005 0.07925" pos="-3.052e-08 0.0095 -0.05075" mass="0.03"/>
+            <geom name="RL_calf_collision" class="collision" type="capsule" fromto="0 0.0095 0 0 0.0095 -0.1135" size="0.008"/>
+            <geom name="RL_foot_collision" class="foot" pos="-3.052e-08 0.0095 -0.1135"/>
+            <site name="RL" pos="-3.052e-08 0.0095 -0.1135" type="sphere" size="0.0165" group="5"/>
+          </body>
+        </body>
+      </body>
+      <body name="RR_hip" pos="-0.2026 -0.075 5.722e-08">
+        <joint name="RR_hip_joint" class="abduction"/>
+        <geom class="visual" mesh="RR_hip"/>
+        <geom class="mass" type="box" size="0.03636 0.0317 0.0285" pos="0.00859 0.003198 -5.722e-08" mass="0.037"/>
+        <geom class="motor" pos="0 -0.001103 -5.722e-08" mass="0.31"/>
+        <body name="RR_thigh" pos="0 -0.0316 -5.722e-08">
+          <joint name="RR_thigh_joint" class="hip_pitch"/>
+          <geom class="visual" mesh="RR_thigh"/>
+          <geom class="mass" type="box" size="0.0285 0.0045 0.085" pos="-6.104e-08 0 -0.0565" mass="0.04"/>
+          <geom name="RR_thigh_collision" class="collision" type="capsule" fromto="0 0 0 0 0 -0.113" size="0.012"/>
+          <!-- Knee motor at the knee; its housing moves with the upper leg. -->
+          <geom name="RR_knee_motor_collision" class="motor_collision" pos="-1.221e-07 0.0305 -0.113" mass="0.31"/>
+          <body name="RR_calf" pos="0 0 -0.113">
+            <joint name="RR_calf_joint" class="knee"/>
+            <geom class="visual" mesh="RR_calf"/>
+            <geom class="mass" type="box" size="0.0285 0.005 0.07925" pos="-6.104e-08 -0.0095 -0.05075" mass="0.03"/>
+            <geom name="RR_calf_collision" class="collision" type="capsule" fromto="0 -0.0095 0 0 -0.0095 -0.1135" size="0.008"/>
+            <geom name="RR_foot_collision" class="foot" pos="-6.104e-08 -0.0095 -0.1135"/>
+            <site name="RR" pos="-6.104e-08 -0.0095 -0.1135" type="sphere" size="0.0165" group="5"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <sensor>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_lin_acc" site="imu"/>
+    <framezaxis name="imu_upvector" objtype="body" objname="world" reftype="site" refname="imu"/>
+    <subtreeangmom name="root_angmom" body="trunk"/>
+  </sensor>
+</mujoco>

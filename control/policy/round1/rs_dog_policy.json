@@ -1,0 +1,156 @@
+{
+  "task": "Mjlab-Velocity-Flat-RsDog",
+  "checkpoint": "logs/rsl_rl/rs_dog_velocity/2026-10-23_02-44-57_flat_round1/model_2999.pt",
+  "control_rate_hz": 50.0,
+  "joints": [
+    "FL_hip_joint",
+    "FL_thigh_joint",
+    "FL_calf_joint",
+    "FR_hip_joint",
+    "FR_thigh_joint",
+    "FR_calf_joint",
+    "RL_hip_joint",
+    "RL_thigh_joint",
+    "RL_calf_joint",
+    "RR_hip_joint",
+    "RR_thigh_joint",
+    "RR_calf_joint"
+  ],
+  "angle_convention": "0 = leg straight down; hip roll + = foot to the left, hip pitch + = leg backward, knee + = lower leg backward",
+  "observation": [
+    {
+      "name": "base_ang_vel",
+      "size": 3,
+      "how": "IMU angular velocity in the body frame [rad/s] (x fwd, y left, z up)"
+    },
+    {
+      "name": "projected_gravity",
+      "size": 3,
+      "how": "gravity direction in the body frame, unit vector; level = 0,0,-1"
+    },
+    {
+      "name": "joint_pos",
+      "size": 12,
+      "how": "joint angle - default_joint_pos [rad]"
+    },
+    {
+      "name": "joint_vel",
+      "size": 12,
+      "how": "joint velocity [rad/s]"
+    },
+    {
+      "name": "actions",
+      "size": 12,
+      "how": "previous raw network output"
+    },
+    {
+      "name": "command",
+      "size": 3,
+      "how": "vx [m/s], vy [m/s], yaw rate [rad/s]"
+    }
+  ],
+  "observation_normalization": "inside the ONNX model",
+  "action": {
+    "how": "target = action * action_scale + action_offset (per joint)",
+    "action_scale": [
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776,
+      0.17499999701976776
+    ],
+    "action_offset": [
+      0.0,
+      0.6000000238418579,
+      -1.2000000476837158,
+      0.0,
+      0.6000000238418579,
+      -1.2000000476837158,
+      0.0,
+      0.6000000238418579,
+      -1.2000000476837158,
+      0.0,
+      0.6000000238418579,
+      -1.2000000476837158
+    ],
+    "clip": null
+  },
+  "default_joint_pos": [
+    0.0,
+    0.6000000238418579,
+    -1.2000000476837158,
+    0.0,
+    0.6000000238418579,
+    -1.2000000476837158,
+    0.0,
+    0.6000000238418579,
+    -1.2000000476837158,
+    0.0,
+    0.6000000238418579,
+    -1.2000000476837158
+  ],
+  "joint_range_rad": [
+    [
+      -0.863,
+      0.863
+    ],
+    [
+      -0.686,
+      4.501
+    ],
+    [
+      -2.818,
+      -0.888
+    ],
+    [
+      -0.863,
+      0.863
+    ],
+    [
+      -0.686,
+      4.501
+    ],
+    [
+      -2.818,
+      -0.888
+    ],
+    [
+      -0.863,
+      0.863
+    ],
+    [
+      -0.686,
+      4.501
+    ],
+    [
+      -2.818,
+      -0.888
+    ],
+    [
+      -0.863,
+      0.863
+    ],
+    [
+      -0.686,
+      4.501
+    ],
+    [
+      -2.818,
+      -0.888
+    ]
+  ],
+  "pd_gains": {
+    "kp": 20.0,
+    "kd": 1.0,
+    "effort_limit": 10.0,
+    "motor_peak_torque": 14.0,
+    "note": "the motor's own position loop must use these (RS00 MIT mode)"
+  }
+}

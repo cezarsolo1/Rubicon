@@ -1,0 +1,73 @@
+{
+  "note": "RS00 dog motor map. One CAN channel per leg. sim angle = sign * (encoder - home). Signs and homes from the motors-off hand test 2026-10-24 (dog_hand_test.csv), legs straight down = 0.",
+  "legs": {
+    "FL": {
+      "bus": "can3",
+      "hip": 4,
+      "thigh": 5,
+      "calf": 6
+    },
+    "FR": {
+      "bus": "can4",
+      "hip": 1,
+      "thigh": 2,
+      "calf": 3
+    },
+    "RL": {
+      "bus": "can2",
+      "hip": 7,
+      "thigh": 8,
+      "calf": 9
+    },
+    "RR": {
+      "bus": "can1",
+      "hip": 10,
+      "thigh": 11,
+      "calf": 12
+    }
+  },
+  "signs": {
+    "FL": {
+      "calf": -1,
+      "hip": -1,
+      "thigh": -1
+    },
+    "FR": {
+      "calf": 1,
+      "hip": -1,
+      "thigh": 1
+    },
+    "RL": {
+      "calf": -1,
+      "hip": 1,
+      "thigh": -1
+    },
+    "RR": {
+      "calf": 1,
+      "hip": 1,
+      "thigh": 1
+    }
+  },
+  "home_rad": {
+    "FL": {
+      "calf": 3.6339,
+      "hip": 2.7575,
+      "thigh": 4.8945
+    },
+    "FR": {
+      "calf": 4.6413,
+      "hip": 5.4678,
+      "thigh": -0.0528
+    },
+    "RL": {
+      "calf": 1.17,
+      "hip": 3.64,
+      "thigh": 5.9783
+    },
+    "RR": {
+      "calf": 5.4197,
+      "hip": 1.683,
+      "thigh": 2.6897
+    }
+  }
+}

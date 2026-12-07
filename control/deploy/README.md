@@ -1,0 +1,44 @@
+# Deploy
+
+Python prototypes that run an ONNX policy on the real RS00 motors (or on a MuJoCo copy).
+Needs `numpy`, `onnxruntime`, `pyserial` (serial adapter only) and `mujoco` (`--sim` only).
+
+- `deploy_single_actuator.py`: one motor, and the shared pieces the dog scripts import:
+  `RealMotor` (MIT frames, fresh read every tick, temperature and missed-reply checks),
+  `SocketCanBus` and `open_bus` (SocketCAN `canN` or the serial adapter `/dev/ttyUSB0`).
+- `deploy_rs_dog_stand.py`: `--check` prints every joint angle (read only); without it,
+  ramps all 12 joints into the stance and holds. Also provides `locate_legs()`, which
+  finds each leg's CAN channel by motor ID.
+- `deploy_rs_dog_air_walk.py`: runs the walking policy. Rise into stance, then keyboard
+  control: `w`/`s` ±0.2 m/s, `a`/`d` turn, `x` stop, `q` fade out and quit, Ctrl+C = limp.
+
+```sh
+python control/deploy/deploy_rs_dog_air_walk.py --sim \
+  --policy control/policy/round1/rs_dog_policy.onnx            # MuJoCo, held in the air
+python control/deploy/deploy_rs_dog_stand.py --check            # real, read only
+python control/deploy/deploy_rs_dog_air_walk.py \
+  --policy control/policy/round1/rs_dog_policy.onnx --log air.csv   # real robot
+```
+
+`--sim` uses the training model in `hardware/rs_dog_sim/`.
+
+## Safety built in
+
+- Each target stays within 10 N·m / kp of the measured angle (torque cap) and inside
+  the joint range.
+- Everything stops if a joint is more than `--max-error` (35°) from its target for 0.5 s,
+  a motor reports a fault, goes above 70 °C, or misses 5 replies in a row.
+- Late ticks restart the schedule (no catch-up bursts); the run summary prints how many.
+- One worker thread per CAN channel: legs on separate channels are handled in parallel,
+  legs sharing a channel (through a hub) take turns.
+
+## Lessons from the hardware
+
+- Use a fresh reading every tick: re-send the last command and use its reply. A 20 ms old
+  reading made the single-motor policy oscillate by ±3.5°; with fresh readings, 0.02°.
+- Serial timeout matters: a 20 ms read timeout made every exchange take 20 ms. 1 ms fixes it.
+- The MIT frame has no torque limit field; the cap is enforced by clamping the target, and
+  the same clamp is used in training.
+- Home drift: if the start pose is taken as zero, friction makes repeated runs creep.
+  Use fixed home angles (the motor map).
+- First runs: read-only check → air test with logging → floor with small commands.
