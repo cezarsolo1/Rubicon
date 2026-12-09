@@ -26,6 +26,13 @@ construction tasks (see README.md).
 - `hardware/dog_with_arm.xml`: dog + arm on the front plate; `hardware/view_dog_arm.py` opens it.
 - `hardware/rs_dog_sim/`: the dog model the walking policy was trained on (mjlab `rs_dog.xml`,
   joint names `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`, built separately from `hardware/dog/`).
+- `hardware/stl/`: printable/reference STLs (`body-n.stl` = body frame: two end plates + two
+  Ø25 mm tubes; CAN hub snap case base + lid).
+- `hardware/mount/`: `build_undertray.py` generates `undertray.stl`, a zip-tie cable tray
+  under the body tubes for the CAN hub case and cable hub (edit the script, not the STL).
+- `hardware/stand/`: `build_stand.py` generates the parking stand (2 towers cradling the tubes,
+  2 floor bars, zip ties); `view_stand.py` / `hardware/mount/view_undertray.py` show them on
+  the sim dog.
 - `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
   `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
 - `control/policy/round1/`: walking policy ONNX + `rs_dog_policy.json` (observation/action
@@ -34,7 +41,8 @@ construction tasks (see README.md).
 - `app/`, `infra/`, `sim/`: placeholders so far.
 
 ## Conventions
-- Python: use the project venv `.venv/` (`.venv/bin/python ...`); it has mujoco and scipy.
+- Python: use the project venv `.venv/` (`.venv/bin/python ...`); it has mujoco, scipy and
+  manifold3d (mesh booleans for printed parts).
 - Model frames: front = +Y, left = −X, up = +Z. Joint names `{FL,FR,BL,BR}_{abduct,hip,knee}`
   and `arm_{base,shoulder,elbow,gripper}`.
 - `dog_with_arm.xml` uses `angle="radian"`; angles in generated MJCF must be radians.
