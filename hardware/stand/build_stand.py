@@ -38,7 +38,10 @@ CRADLE_LEN = 26.0        # 94 .. 120
 WALL = 4.0
 HALF_W = TUBE_X + TUBE_R + WALL   # 42.6: column and cradle half-width
 CRADLE_R = TUBE_R + 0.25
-TUBE_Z = 178.0           # tube centre above the floor = tower height (A1 mini: 180 max)
+TUBE_Z = 136.0           # tube centre above the floor = tower height. 136 (was 178): standing up
+                         # into the walking stance lifts the tubes ~46 mm off the cradles and the CAN
+                         # hub case 15 mm above the towers. Walking off still needs narrower tops:
+                         # the knee motors pass only ~8 mm beside the +/-42.6 mm cradle block.
 GAP_HALF = TUBE_X - TUBE_R - WALL  # 9.6: open slot between the two saddles (ties, cables)
 
 TIE_WIDTH_CLEAR = 5.0    # tunnel width along y for 3.6 mm ties
