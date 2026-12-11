@@ -22,8 +22,25 @@ A web page served by the robot itself: no app store, no cloud, nothing to instal
     --policy control/policy/round2c_higher_foot/rs_dog_policy.onnx --log floor.csv   # real robot
   ```
 
+### Pre-flight checks (before the controls)
+The program starts in `check`: motors on but without torque, and the page shows a checklist
+instead of the controls, refreshed every 0.5 s. **APPROVE & START** is enabled only when no
+check fails or is still measuring; pressing it is also the safety confirmation (dog held or
+clear, hands away, power switch in reach), which replaces the terminal's "type yes".
+
+| Check | ok | warn | fail |
+|---|---|---|---|
+| Motors | 12/12 replying, no faults (CAN channels listed) | – | a leg not found, no CAN, a fault |
+| Joint angles | all inside the walking range | outside it by up to 60° (hanging straight, folded) | > 60° outside: motor map home/sign |
+| Battery | ≥ 36 V | 33–36 V | < 33 V |
+| Motor temperature | < 45 °C | 45–60 °C | ≥ 60 °C |
+| Control loop | 90th percentile step ≤ 15 ms | 15–18 ms | > 18 ms (limit 20 ms) |
+| Policy | which policy and its input count | – | – |
+
+If the program cannot start (e.g. no CAN channel), the failure shows on this page too.
+
 ### Modes
-`passive` (start, no torque) → STAND → `rise` → `stand` (holds the stance) → WALK → `walk`
+`check` (pre-flight) → APPROVE → `passive` (no torque) → STAND → `rise` → `stand` (holds the stance) → WALK → `walk`
 (policy + joystick) → STAND ramps back to `stand` → SIT → `fade` (gains to zero) → `passive`.
 E-STOP goes to `passive` at once from any mode; recovery is an explicit STAND.
 

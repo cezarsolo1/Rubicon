@@ -29,7 +29,7 @@ VX_MIN, VX_MAX = -0.6, 0.8  # m/s, same as the keyboard limits
 YAW_MAX = 0.9  # rad/s
 LINK_TIMEOUT = 0.3  # s without a tick from the driver -> speed 0
 OWNER_TIMEOUT = 1.5  # s before another phone can take over driving
-MODES = ("stand", "walk", "sit", "estop")
+MODES = ("approve", "stand", "walk", "sit", "estop")
 
 
 def _num(x: object, lo: float, hi: float) -> float:

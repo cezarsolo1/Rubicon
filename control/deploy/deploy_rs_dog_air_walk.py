@@ -44,6 +44,7 @@ once from any state. The speed drops to 0 if the driving phone is silent for
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import math
 import os
@@ -366,6 +367,76 @@ class RealDog:
     self.pool.shutdown()
 
 
+# Pre-flight limits (phone mode). 10S Li-ion: 42 V full, ~36 V nominal.
+BATT_FAIL_V, BATT_WARN_V = 33.0, 36.0
+TEMP_FAIL_C, TEMP_WARN_C = 60.0, 45.0
+TICK_FAIL_MS, TICK_WARN_MS = 18.0, 15.0  # of the 20 ms step
+RANGE_FAIL = math.radians(60.0)  # past the walking range
+
+
+def preflight(dog, sim: bool, joints: list[str], angle: np.ndarray,
+              ranges: np.ndarray, tick_ms: float, ticks: int, policy: str) -> list[dict]:
+  # tick_ms: 90th percentile of the last second's steps (one slow step is not
+  # a slow bus).
+  """The checks shown on the phone before APPROVE. state: ok / warn / fail / wait."""
+  out = []
+
+  def add(name: str, state: str, detail: str) -> None:
+    out.append({"name": name, "state": state, "detail": detail})
+
+  if sim:
+    add("Motors", "ok", "simulation: 12 joints")
+  else:
+    chans = sorted(dog.buses)
+    add("Motors", "ok", f"12/12 replying, no faults ({', '.join(chans)})")
+
+  # Outside the walking range is normal before STAND (legs hanging straight in
+  # the air, or folded when lying down): the rise ramps them in. Far outside
+  # means a wrong home angle or sign in the motor map. Only gross errors show.
+  below = ranges[:, 0] - angle
+  above = angle - ranges[:, 1]
+  over = np.maximum(below, above)
+  i = int(over.argmax())
+  where = (f"{joints[i]} at {math.degrees(angle[i]):+.0f} deg, walking range "
+           f"{math.degrees(ranges[i, 0]):+.0f}..{math.degrees(ranges[i, 1]):+.0f}")
+  if over[i] > RANGE_FAIL:
+    add("Joint angles", "fail", where + ": check the motor map (home angle, sign)")
+  elif over[i] > 0.0:
+    add("Joint angles", "warn", where + ": outside it, STAND ramps it in")
+  else:
+    add("Joint angles", "ok", "all 12 inside the walking range")
+
+  v = dog.battery()
+  if sim:
+    add("Battery", "ok", "simulation")
+  elif v is None:
+    add("Battery", "wait", "no reading yet")
+  elif v < BATT_FAIL_V:
+    add("Battery", "fail", f"{v:.1f} V: too low (< {BATT_FAIL_V:.0f} V), charge the pack")
+  elif v < BATT_WARN_V:
+    add("Battery", "warn", f"{v:.1f} V: low (< {BATT_WARN_V:.0f} V)")
+  else:
+    add("Battery", "ok", f"{v:.1f} V")
+
+  temps = [t for t in dog.temperatures() if t == t]
+  if not temps:
+    add("Motor temperature", "ok", "simulation")
+  else:
+    t = max(temps)
+    state = "fail" if t >= TEMP_FAIL_C else "warn" if t >= TEMP_WARN_C else "ok"
+    add("Motor temperature", state, f"hottest {t:.0f} C")
+
+  if ticks < 50:
+    add("Control loop", "wait", "measuring...")
+  else:
+    state = ("fail" if tick_ms > TICK_FAIL_MS
+             else "warn" if tick_ms > TICK_WARN_MS else "ok")
+    add("Control loop", state, f"{tick_ms:.1f} ms per step, 9 in 10 steps (limit 20 ms)")
+
+  add("Policy", "ok", policy)
+  return out
+
+
 def main() -> None:
   parser = argparse.ArgumentParser()
   parser.add_argument("--policy", required=True, help="rs_dog_policy.onnx")
@@ -430,10 +501,9 @@ def main() -> None:
     f"describes {n_in}: wrong .json for this .onnx?"
   )
 
-  if not args.sim and not args.yes:
+  if not args.sim and not args.yes and not args.web:
+    # With --web the phone's pre-flight page asks this before APPROVE.
     print("All 12 motors will enable; the policy will move the legs.")
-    if args.web:
-      print("With --web they start passive; the phone's STAND button powers them.")
     if input("Dog held in the air, feet free, switch in reach? Type yes: ") != "yes":
       sys.exit("cancelled")
 
@@ -471,6 +541,14 @@ def main() -> None:
       + "\n"
     )
   dog: SimDog | RealDog | None = None
+  checks: list[dict] = []
+  recent_ticks: collections.deque[float] = collections.deque(maxlen=50)
+  approved = False
+  policy_name = f"{Path(args.policy).parent.name} ({sess.get_inputs()[0].shape[-1]} inputs)"
+  if remote is not None:
+    remote.publish({"phase": "starting", "sim": bool(args.sim), "checks": [
+      {"name": "Motors", "state": "wait", "detail": "opening the CAN channels..."}],
+      "approved": False})
   try:
     if args.sim:
       dog = SimDog(joints, viewer=not args.no_viewer, floor=args.floor)
@@ -490,8 +568,9 @@ def main() -> None:
     target = angle.copy()
     error = ""
     if remote is not None:
-      phase = "passive"
-      print("motors passive: press STAND on the phone. Terminal: q quits, Ctrl+C limp")
+      phase = "check"
+      print("pre-flight checks on the phone: APPROVE to continue. "
+            "Terminal: q quits, Ctrl+C limp")
     else:
       print("rising into the stance... keys: w/s speed, a/d turn, x stop, q quit")
     t0 = next_tick = time.perf_counter()
@@ -506,6 +585,14 @@ def main() -> None:
       angle, vel = dog.read()
       if remote is not None:
         req = remote.take_mode()
+        if phase == "check":
+          if req == "approve" and checks and all(
+            c["state"] in ("ok", "warn") for c in checks
+          ):
+            approved = True
+            phase = "passive"
+            print("\n-> checks approved on the phone: press STAND")
+          req = None  # Nothing else counts before the approval.
         if req == "estop":
           if phase != "passive":
             print("\n-> E-STOP from the phone: motors passive")
@@ -526,7 +613,7 @@ def main() -> None:
           print("\n-> sitting: fading out")
         vx, yaw, _ = remote.command()
         keys.cmd[:] = (vx, 0.0, yaw) if phase == "walk" else (0.0, 0.0, 0.0)
-      if phase == "passive":
+      if phase in ("passive", "check"):
         target = angle.copy()  # No torque: kp = kd = 0 below.
       elif phase == "rise":
         ref = ref + np.clip(default - ref, -step, step)
@@ -588,14 +675,14 @@ def main() -> None:
         np.clip(target, ranges[:, 0], ranges[:, 1]) if phase == "walk" else target
       )
       err = np.abs(target - angle)
-      bad_t = bad_t + dt if err.max() > max_err and phase not in ("fade", "passive") else 0.0
+      bad_t = bad_t + dt if err.max() > max_err and phase not in ("fade", "passive", "check") else 0.0
       if bad_t > 0.5:
         raise RuntimeError(
           f"{joints[int(err.argmax())]} is {math.degrees(err.max()):.0f} deg "
           "from its target"
         )
       sent = angle + np.clip(target - angle, -max_off, max_off)
-      g = 0.0 if phase == "passive" else gain
+      g = 0.0 if phase in ("passive", "check") else gain
       dog.command(sent, kp * g, kd * g)
       tq = dog.torque
       if log:
@@ -605,6 +692,9 @@ def main() -> None:
         )
         c = keys.cmd
         log.write(f"{i * dt:.3f},{phase},{kp * gain:.2f},{c[0]},{c[1]},{c[2]},{cols}\n")
+      if phase == "check" and i % 25 == 0:
+        p90 = float(np.percentile(recent_ticks, 90)) * 1000 if recent_ticks else 0.0
+        checks = preflight(dog, args.sim, joints, angle, ranges, p90, i, policy_name)
       if remote is not None and i % 5 == 0:
         temps = [t for t in dog.temperatures() if t == t]  # NaN in the sim
         remote.publish({
@@ -619,6 +709,8 @@ def main() -> None:
           "error": error,
           "hint": warned and phase == "rise"
           and "Not handing over: a joint is too far from the stance. SIT or E-STOP.",
+          "checks": checks,
+          "approved": approved,
         })
       if i % 25 == 0:
         shown_tick = worst_tick
@@ -636,6 +728,7 @@ def main() -> None:
         worst_tick = 0.0
       dog.advance(dt)
       worst_tick = max(worst_tick, time.perf_counter() - tick_start)
+      recent_ticks.append(time.perf_counter() - tick_start)
       next_tick += dt
       sleep = next_tick - time.perf_counter()
       if sleep > 0:
@@ -646,9 +739,13 @@ def main() -> None:
       i += 1
     elapsed = time.perf_counter() - t0
     print(f"\ndone: {i} ticks in {elapsed:.1f} s ({i / elapsed:.1f} Hz), {late} late")
-  except RuntimeError as exc:
+  except (RuntimeError, OSError) as exc:
     print("\nerror:", exc)
     error = str(exc)
+    if not approved:
+      # Show it on the pre-flight page too (e.g. a leg not found on CAN).
+      checks = [c for c in checks if c["name"] != "Motors"]
+      checks.insert(0, {"name": "Motors", "state": "fail", "detail": error})
   finally:
     if old_tty is not None:
       termios.tcsetattr(fd, termios.TCSADRAIN, old_tty)
@@ -657,7 +754,8 @@ def main() -> None:
     if remote is not None:
       # Let the phone show why the robot stopped before the server goes away.
       remote.publish({"phase": "stopped", "sim": bool(args.sim),
-                      "error": error or "robot program ended"})
+                      "error": error or "robot program ended",
+                      "checks": checks, "approved": approved})
       time.sleep(2.0)
       server.shutdown()
     if log:

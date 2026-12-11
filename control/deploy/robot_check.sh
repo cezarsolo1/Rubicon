@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the robot (on the Jetson): bring the CAN channels up, list the motors on
-# each channel and read all 12 joint angles (read only: nothing moves), then ask
-# whether to start the walk with the phone remote.
+# each channel, then start the walk program with the phone remote. The phone
+# first shows the pre-flight checks; nothing gets torque until you APPROVE
+# there and press STAND.
 #
 #   control/deploy/robot_check.sh
 #   POLICY=control/policy/round1/rs_dog_policy.onnx control/deploy/robot_check.sh
@@ -44,21 +45,15 @@ echo
 echo "== 2/3 motors on each channel (expect IDs 1-12)"
 "$PY" "$ROOT/control/motors/rs_can_watch.py" --scan
 
-echo
-echo "== 3/3 joint angles (read only)"
-"$PY" "$ROOT/control/deploy/deploy_rs_dog_stand.py" --check
-
 POLICY="${POLICY:-control/policy/round2c_higher_foot/rs_dog_policy.onnx}"
-WALK=("$PY" "$ROOT/control/deploy/deploy_rs_dog_air_walk.py" --web
-      --policy "$ROOT/$POLICY" --log "$ROOT/floor_$(basename "$(dirname "$POLICY")").csv")
+LOG="$ROOT/floor_$(basename "$(dirname "$POLICY")").csv"
 
 echo
-echo "== Next: walk with the phone remote ($POLICY)"
-echo "The motors stay passive until you press STAND on the phone."
-read -r -p "Checks OK, dog held or clear, power switch in reach? Start the walk? [y/N] " answer
-if [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]; then
-  # This question replaces the walk program's own safety prompt (--yes).
-  exec "${WALK[@]}" --yes
-fi
-echo "Not started. To start it later:"
-echo "  ${WALK[*]}"
+echo "== 3/3 walk program with the phone remote ($POLICY)"
+echo "Open the address below on the phone: it shows the pre-flight checks"
+echo "(motors, joint angles, battery, temperature, loop time). APPROVE there,"
+echo "then STAND / WALK. The motors have no torque until STAND."
+echo "Terminal: q quits, Ctrl+C cuts the motors at once."
+echo
+exec "$PY" "$ROOT/control/deploy/deploy_rs_dog_air_walk.py" --web \
+  --policy "$ROOT/$POLICY" --log "$LOG"

@@ -9,11 +9,10 @@ Needs `numpy`, `onnxruntime`, `pyserial` (serial adapter only) and `mujoco` (`--
 - `deploy_rs_dog_stand.py`: `--check` prints every joint angle (read only); without it,
   ramps all 12 joints into the stance and holds. Also provides `locate_legs()`, which
   finds each leg's CAN channel by motor ID.
-- `robot_check.sh` (on the Jetson, before a run): brings the CAN channels up at 1 Mbit/s,
-  scans for the motors and reads all 12 joint angles (`deploy_rs_dog_stand.py --check`,
-  read only), then asks whether to start the walk with the phone remote (`--web`; its
-  question replaces the walk program's safety prompt). Policy: `$POLICY`, default round 2c.
-  Python: `$PYTHON`, else `.venv`, else `python3`.
+- `robot_check.sh` (on the Jetson): brings the CAN channels up at 1 Mbit/s, scans for the
+  motors, then starts the walk with the phone remote. The phone shows the pre-flight
+  checks first (see `app/App.md`); nothing gets torque before APPROVE and STAND.
+  Policy: `$POLICY`, default round 2c. Python: `$PYTHON`, else `.venv`, else `python3`.
 - `deploy_rs_dog_air_walk.py`: runs the walking policy. Rise into stance, then keyboard
   control: `w`/`s` ±0.2 m/s, `a`/`d` turn, `x` stop, `q` fade out and quit, Ctrl+C = limp.
   `--web` replaces the keyboard with the phone remote (`web_remote.py`, page in

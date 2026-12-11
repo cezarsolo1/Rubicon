@@ -70,10 +70,43 @@
     .stats { grid-template-columns: repeat(2, 1fr); }
   }
   .side { display: contents; }
+  /* --- pre-flight checks, shown until APPROVE ------------------------------ */
+  #pre { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; gap: 12px;
+    background: var(--bg); overflow-y: auto;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
+  body.preflight #pre { display: flex; }
+  #pre h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
+  #pre .sub { color: var(--dim); margin-top: -6px; }
+  #preList { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 560px; }
+  .chk { display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .chk i { grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; display: grid;
+    place-items: center; font-style: normal; font-weight: 800; color: #111418; background: var(--dim); }
+  .chk.ok i { background: var(--ok); } .chk.warn i { background: var(--warn); }
+  .chk.fail i { background: var(--bad); color: #fff; } .chk.fail { border-color: #6b2a2a; }
+  .chk b { font-size: 15px; } .chk span { color: var(--dim); font-size: 13px; }
+  .chk.fail span { color: #ffd4d4; }
+  #preConfirm { color: var(--dim); font-size: 13px; max-width: 560px; }
+  #approve { background: var(--ok); border-color: #8ff0b6; color: #0b1f14; font-size: 18px;
+    padding: 16px; width: 100%; max-width: 560px; }
+  #approve:disabled { background: var(--panel); border-color: var(--line); color: var(--dim); opacity: 1; }
   @media (orientation: landscape) and (max-height: 520px) { .side { display: flex; } }
 </style>
 </head>
-<body>
+<body class="preflight">
+  <section id="pre">
+    <header>
+      <div class="dot" id="preDot"></div>
+      <div id="preConn">connecting…</div>
+    </header>
+    <h1>Pre-flight checks</h1>
+    <div class="sub" id="preSub">Waiting for the robot…</div>
+    <div id="preList"></div>
+    <div id="preConfirm">Approving confirms: the dog is held in the air or standing clear, nobody's
+      hands are near the legs, and the power switch is within reach. The motors stay without
+      torque until you press STAND.</div>
+    <button id="approve" disabled>APPROVE &amp; START</button>
+  </section>
   <header>
     <div class="dot" id="dot"></div>
     <div id="conn">connecting…</div>
@@ -168,6 +201,7 @@ $("cap").addEventListener("input", () => { $("capOut").textContent = `${(+$("cap
 // --- buttons ----------------------------------------------------------------
 document.querySelectorAll(".modes button").forEach((b) =>
   b.addEventListener("click", () => { pendingMode = b.dataset.mode; send(); }));
+$("approve").addEventListener("click", () => { pendingMode = "approve"; send(); });
 $("estop").addEventListener("click", () => { release(); pendingMode = "estop"; send(); });
 
 function canDrive() { return status.driver && status.phase === "walk" && Date.now() - lastOk < 600; }
@@ -220,6 +254,37 @@ function render(vx, yaw) {
   $("sTq").textContent = status.torque_max != null ? `${status.torque_max.toFixed(1)} N·m` : "—";
   $("sTick").textContent = status.tick_ms != null ? `${status.tick_ms.toFixed(1)} ms` : "—";
   $("sLate").textContent = status.late != null ? status.late : "—";
+  renderPre(live);
+}
+// --- pre-flight view -----------------------------------------------------------
+const ICON = { ok: "✓", warn: "!", fail: "✕", wait: "…" };
+function renderPre(live) {
+  const ph = status.phase;
+  const pre = !status.approved && (!live || ["starting", "check", "stopped"].includes(ph) || !ph);
+  document.body.classList.toggle("preflight", pre);
+  if (!pre) return;
+  $("preDot").className = "dot" + (live ? (status.driver ? " ok" : " warn") : "");
+  $("preConn").textContent = !live ? "no link to robot" : status.driver ? (status.sim ? "connected (sim)" : "connected") : "watching: another phone is in control";
+  const checks = status.checks || [];
+  const fails = checks.filter((c) => c.state === "fail").length;
+  const waits = checks.filter((c) => c.state === "wait").length;
+  const warns = checks.filter((c) => c.state === "warn").length;
+  $("preSub").textContent = !live ? "Waiting for the robot…"
+    : ph === "stopped" ? "The robot program stopped. Fix the problem and start it again."
+    : ph === "starting" ? "Connecting to the motors…"
+    : fails ? `${fails} check${fails > 1 ? "s" : ""} failed: fix before starting.`
+    : waits ? "Checking…"
+    : warns ? "Ready, with warnings. Read them before approving."
+    : "All checks passed.";
+  const list = $("preList");
+  list.replaceChildren(...checks.map((c) => {
+    const d = document.createElement("div"); d.className = "chk " + c.state;
+    const i = document.createElement("i"); i.textContent = ICON[c.state] || "?";
+    const b = document.createElement("b"); b.textContent = c.name;
+    const sp = document.createElement("span"); sp.textContent = c.detail;
+    d.append(i, b, sp); return d;
+  }));
+  $("approve").disabled = !(live && status.driver && ph === "check" && checks.length && !fails && !waits);
 }
 render(0, 0);
 </script>

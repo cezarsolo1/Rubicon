@@ -66,6 +66,9 @@ As of 2026-12-11:
 - Sim: `--sim --floor` puts the dog free on a floor (starts lying down, simulated IMU fed
   to the policy, camera follows). On macOS run it with `.venv/bin/mjpython` for the viewer.
   Round 2c and round 1 both stand up, walk, turn and stop there; `onnxruntime` added to `.venv`.
+- Phone app pre-flight: `--web` starts in a `check` phase (motors, joint angles, battery,
+  temperature, loop time, policy); APPROVE on the phone replaces the terminal "yes".
+  `control/deploy/robot_check.sh` = CAN up + scan + start it. Tested in sim only.
 
 As of 2026-12-07:
 - Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on
