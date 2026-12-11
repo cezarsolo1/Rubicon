@@ -27,7 +27,7 @@ construction tasks (see README.md).
 - `hardware/rs_dog_sim/`: the dog model the walking policy was trained on (mjlab `rs_dog.xml`,
   joint names `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`, built separately from `hardware/dog/`).
 - `hardware/stl/`: printable/reference STLs (`body-n.stl` = body frame: two end plates + two
-  Ø25 mm tubes; CAN hub snap case base + lid).
+  Ø25 mm tubes; CAN hub snap case base + lid; `torso_servo_mount.stl`).
 - `hardware/mount/`: `build_undertray.py` generates `undertray.stl`, a zip-tie cable tray
   under the body tubes for the CAN hub case and cable hub (edit the script, not the STL).
 - `hardware/stand/`: `build_stand.py` generates the parking stand (2 towers cradling the tubes,
