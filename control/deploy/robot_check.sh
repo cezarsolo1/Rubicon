@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Before running the robot (on the Jetson): bring the CAN channels up, list the
-# motors on each channel, then read all 12 joint angles. Read only: no motor
-# is enabled, nothing moves.
+# Run the robot (on the Jetson): bring the CAN channels up, list the motors on
+# each channel and read all 12 joint angles (read only: nothing moves), then ask
+# whether to start the walk with the phone remote.
 #
 #   control/deploy/robot_check.sh
+#   POLICY=control/policy/round1/rs_dog_policy.onnx control/deploy/robot_check.sh
 #
 # Python: $PYTHON if set, else the repo's .venv if it has one, else python3.
+# Policy: $POLICY if set, else round 2c. Log: floor_<policy folder>.csv in the
+# repo (the walk program adds a timestamp rather than overwrite an old log).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -45,7 +48,17 @@ echo
 echo "== 3/3 joint angles (read only)"
 "$PY" "$ROOT/control/deploy/deploy_rs_dog_stand.py" --check
 
+POLICY="${POLICY:-control/policy/round2c_higher_foot/rs_dog_policy.onnx}"
+WALK=("$PY" "$ROOT/control/deploy/deploy_rs_dog_air_walk.py" --web
+      --policy "$ROOT/$POLICY" --log "$ROOT/floor_$(basename "$(dirname "$POLICY")").csv")
+
 echo
-echo "All good? Start the walk with the phone remote:"
-echo "  $PY control/deploy/deploy_rs_dog_air_walk.py --web \\"
-echo "    --policy control/policy/round2c_higher_foot/rs_dog_policy.onnx --log floor_2c.csv"
+echo "== Next: walk with the phone remote ($POLICY)"
+echo "The motors stay passive until you press STAND on the phone."
+read -r -p "Checks OK, dog held or clear, power switch in reach? Start the walk? [y/N] " answer
+if [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+  # This question replaces the walk program's own safety prompt (--yes).
+  exec "${WALK[@]}" --yes
+fi
+echo "Not started. To start it later:"
+echo "  ${WALK[*]}"
