@@ -33,6 +33,9 @@ construction tasks (see README.md).
 - `hardware/stand/`: `build_stand.py` generates the parking stand (2 towers cradling the tubes,
   2 floor bars, zip ties); `view_stand.py` / `hardware/mount/view_undertray.py` show them on
   the sim dog.
+- `hardware/view_full_build.py`: the full build (torso servo mount, second battery, tray, CAN
+  case) parked on the stand with physics at the measured 6.0 kg; `out.png` argument = settle,
+  report and render. Its docstring records where the mount and battery sit.
 - `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
   `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
 - `control/policy/round1/`: walking policy ONNX + `rs_dog_policy.json` (observation/action
@@ -72,6 +75,11 @@ As of 2026-12-11:
 - Phone launcher: `install_jetson.sh` (udev CAN rule + `rubicon-launcher` systemd service,
   port 8080) lets the phone pick a policy and START/STOP the robot program (port 8081).
   Logs go to `logs/` (git-ignored). Tested in sim on the Mac; not yet installed on the Jetson.
+- Full build and mass: robot weighed ~6.0 kg with everything on, incl. a second 500 g battery
+  (120 x 75 x 65 mm, on top of the tubes, +25..-95 mm from the body centre) and the torso
+  servo mount (saddle +30..+70 mm, servo holder front-left; 24 mm clear of the stand's front
+  cradle when parked, behind the tray's tube ties at ~+78). The walking policies were trained
+  at 5.41 kg: check torque headroom at 6.0 kg (round 2c peaks up to 8 N·m of the 10 N·m cap).
 
 As of 2026-12-07:
 - Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on
