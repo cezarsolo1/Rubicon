@@ -8,8 +8,10 @@
 #   POLICY=control/policy/round1/rs_dog_policy.onnx control/deploy/robot_check.sh
 #
 # Python: $PYTHON if set, else the repo's .venv if it has one, else python3.
-# Policy: $POLICY if set, else round 2c. Log: floor_<policy folder>.csv in the
-# repo (the walk program adds a timestamp rather than overwrite an old log).
+# Policy: $POLICY if set, else round 2c. Log: logs/floor_<policy folder>.csv
+# (the walk program adds a timestamp rather than overwrite an old log).
+# With the launcher installed (install_jetson.sh) you don't need this script:
+# CAN comes up by itself and the phone starts the program.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -46,7 +48,8 @@ echo "== 2/3 motors on each channel (expect IDs 1-12)"
 "$PY" "$ROOT/control/motors/rs_can_watch.py" --scan
 
 POLICY="${POLICY:-control/policy/round2c_higher_foot/rs_dog_policy.onnx}"
-LOG="$ROOT/floor_$(basename "$(dirname "$POLICY")").csv"
+mkdir -p "$ROOT/logs"
+LOG="$ROOT/logs/floor_$(basename "$(dirname "$POLICY")").csv"
 
 echo
 echo "== 3/3 walk program with the phone remote ($POLICY)"
@@ -55,5 +58,6 @@ echo "(motors, joint angles, battery, temperature, loop time). APPROVE there,"
 echo "then STAND / WALK. The motors have no torque until STAND."
 echo "Terminal: q quits, Ctrl+C cuts the motors at once."
 echo
-exec "$PY" "$ROOT/control/deploy/deploy_rs_dog_air_walk.py" --web \
+# Port 8081, the same as the launcher uses (the launcher page itself is on 8080).
+exec "$PY" "$ROOT/control/deploy/deploy_rs_dog_air_walk.py" --web 8081 \
   --policy "$ROOT/$POLICY" --log "$LOG"

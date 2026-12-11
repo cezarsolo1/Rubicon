@@ -22,6 +22,22 @@ A web page served by the robot itself: no app store, no cloud, nothing to instal
     --policy control/policy/round2c_higher_foot/rs_dog_policy.onnx --log floor.csv   # real robot
   ```
 
+### Launcher: start the robot from the phone (Jetson on = ready)
+One-time setup on the Jetson: `control/deploy/install_jetson.sh`. It installs
+- a udev rule that brings every CAN channel up at 1 Mbit/s when it appears (boot, replug);
+- the `rubicon-launcher` systemd service: `control/deploy/launcher.py` on port 8080, started
+  at boot, running as the normal user.
+
+Then, whenever the Jetson is on: phone on the same Wi-Fi → `http://<jetson-ip>:8080` →
+pick the policy → **START ROBOT**. The launcher runs the robot program on port 8081 and the
+phone moves to its pre-flight page. **STOP ROBOT PROGRAM** sends SIGTERM: the motors fade out
+over 3 s (like SIT) and the program exits; after 10 s more it falls back to limp, then kill.
+The launcher page also shows whether CAN is up, the program's last output lines, and the
+logs (`logs/*.csv`, git-ignored) for download. `launcher.py --sim` runs the same thing
+against the MuJoCo floor sim (for testing on a PC). After a `git pull`, the robot program
+changes apply at the next START; launcher changes need `sudo systemctl restart rubicon-launcher`.
+Remove with `install_jetson.sh --remove`. Service log: `journalctl -u rubicon-launcher -f`.
+
 ### Pre-flight checks (before the controls)
 The program starts in `check`: motors on but without torque, and the page shows a checklist
 instead of the controls, refreshed every 0.5 s. **APPROVE & START** is enabled only when no

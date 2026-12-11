@@ -9,6 +9,8 @@ Needs `numpy`, `onnxruntime`, `pyserial` (serial adapter only) and `mujoco` (`--
 - `deploy_rs_dog_stand.py`: `--check` prints every joint angle (read only); without it,
   ramps all 12 joints into the stance and holds. Also provides `locate_legs()`, which
   finds each leg's CAN channel by motor ID.
+- `launcher.py` + `install_jetson.sh`: the phone launcher (port 8080, starts at boot) and its
+  one-time Jetson setup (CAN udev rule, systemd service). See `app/App.md`.
 - `robot_check.sh` (on the Jetson): brings the CAN channels up at 1 Mbit/s, scans for the
   motors, then starts the walk with the phone remote. The phone shows the pre-flight
   checks first (see `app/App.md`); nothing gets torque before APPROVE and STAND.

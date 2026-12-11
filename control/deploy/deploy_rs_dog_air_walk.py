@@ -49,6 +49,7 @@ import json
 import math
 import os
 import select
+import signal
 import sys
 import termios
 import threading
@@ -508,6 +509,9 @@ def main() -> None:
       sys.exit("cancelled")
 
   keys = Keyboard()
+  # SIGTERM (the launcher's STOP, systemd) = q: fade the motors out, then exit.
+  signal.signal(signal.SIGTERM, lambda *_: setattr(keys, "quit", True))
+  launcher_port = os.environ.get("RUBICON_LAUNCHER_PORT")
   start = threading.Event()
   if args.script and args.intro:
     sys.exit("--script and --intro cannot be combined")
@@ -579,9 +583,11 @@ def main() -> None:
       tick_start = time.perf_counter()
       if old_tty is not None:
         keys.poll_terminal(walking=phase == "walk")
+      if keys.quit and phase in ("check", "passive"):
+        break  # No torque yet: nothing to fade.
       if keys.quit and phase != "fade":
         print("\n-> fading out")
-        phase = "fade"
+        phase, fade_t = "fade", 0.0
       angle, vel = dog.read()
       if remote is not None:
         req = remote.take_mode()
@@ -711,6 +717,7 @@ def main() -> None:
           and "Not handing over: a joint is too far from the stance. SIT or E-STOP.",
           "checks": checks,
           "approved": approved,
+          "launcher_port": launcher_port,
         })
       if i % 25 == 0:
         shown_tick = worst_tick
@@ -755,7 +762,8 @@ def main() -> None:
       # Let the phone show why the robot stopped before the server goes away.
       remote.publish({"phase": "stopped", "sim": bool(args.sim),
                       "error": error or "robot program ended",
-                      "checks": checks, "approved": approved})
+                      "checks": checks, "approved": approved,
+                      "launcher_port": launcher_port})
       time.sleep(2.0)
       server.shutdown()
     if log:

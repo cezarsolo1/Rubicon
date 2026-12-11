@@ -69,6 +69,9 @@ As of 2026-12-11:
 - Phone app pre-flight: `--web` starts in a `check` phase (motors, joint angles, battery,
   temperature, loop time, policy); APPROVE on the phone replaces the terminal "yes".
   `control/deploy/robot_check.sh` = CAN up + scan + start it. Tested in sim only.
+- Phone launcher: `install_jetson.sh` (udev CAN rule + `rubicon-launcher` systemd service,
+  port 8080) lets the phone pick a policy and START/STOP the robot program (port 8081).
+  Logs go to `logs/` (git-ignored). Tested in sim on the Mac; not yet installed on the Jetson.
 
 As of 2026-12-07:
 - Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on

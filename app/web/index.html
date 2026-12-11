@@ -89,6 +89,7 @@
   #preConfirm { color: var(--dim); font-size: 13px; max-width: 560px; }
   #approve { background: var(--ok); border-color: #8ff0b6; color: #0b1f14; font-size: 18px;
     padding: 16px; width: 100%; max-width: 560px; }
+  #preHome { color: var(--accent); font-weight: 600; text-decoration: none; padding: 6px 0; }
   #approve:disabled { background: var(--panel); border-color: var(--line); color: var(--dim); opacity: 1; }
   @media (orientation: landscape) and (max-height: 520px) { .side { display: flex; } }
 </style>
@@ -106,6 +107,7 @@
       hands are near the legs, and the power switch is within reach. The motors stay without
       torque until you press STAND.</div>
     <button id="approve" disabled>APPROVE &amp; START</button>
+    <a id="preHome" href="#" hidden>⌂ Back to the launcher</a>
   </section>
   <header>
     <div class="dot" id="dot"></div>
@@ -284,6 +286,9 @@ function renderPre(live) {
     const sp = document.createElement("span"); sp.textContent = c.detail;
     d.append(i, b, sp); return d;
   }));
+  const home = $("preHome");
+  home.hidden = !status.launcher_port;
+  if (status.launcher_port) home.href = `${location.protocol}//${location.hostname}:${status.launcher_port}/`;
   $("approve").disabled = !(live && status.driver && ph === "check" && checks.length && !fails && !waits);
 }
 render(0, 0);
