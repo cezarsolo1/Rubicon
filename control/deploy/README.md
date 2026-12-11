@@ -11,6 +11,8 @@ Needs `numpy`, `onnxruntime`, `pyserial` (serial adapter only) and `mujoco` (`--
   finds each leg's CAN channel by motor ID.
 - `deploy_rs_dog_air_walk.py`: runs the walking policy. Rise into stance, then keyboard
   control: `w`/`s` ±0.2 m/s, `a`/`d` turn, `x` stop, `q` fade out and quit, Ctrl+C = limp.
+  `--web` replaces the keyboard with the phone remote (`web_remote.py`, page in
+  `app/web/`, see `app/App.md`): passive → STAND → WALK → SIT, joystick, E-STOP.
 
 ```sh
 python control/deploy/deploy_rs_dog_air_walk.py --sim \

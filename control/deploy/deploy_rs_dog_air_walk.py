@@ -28,6 +28,17 @@ Usage:
   python control/deploy/deploy_rs_dog_air_walk.py \
     --policy control/policy/round1/rs_dog_policy.onnx --log air1.csv
   add --script w4,w4,x3,s4,a4,x3 to drive without the keyboard
+  add --intro w3,x2 to walk a scripted bit first, then hand over the keyboard
+  (any key pressed during the intro takes over at once)
+  add --web to drive from a phone instead (see "Phone remote" below)
+
+Phone remote (--web [PORT], default 8080): the phone opens http://<jetson-ip>:8080
+on the same Wi-Fi (the address is printed at start). The motors start passive
+(no torque); the phone's STAND rises into the stance and holds it, WALK hands
+over to the policy and the joystick steers, STAND again ramps back to the
+stance, SIT fades the gains out and returns to passive, E-STOP goes passive at
+once from any state. The speed drops to 0 if the driving phone is silent for
+0.3 s. In the terminal, q still fades out and quits, Ctrl+C still goes limp.
 """
 
 from __future__ import annotations
@@ -35,6 +46,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import select
 import sys
 import termios
@@ -47,6 +59,7 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from deploy_rs_dog_stand import JOINTS, LEGS, Joint, locate_legs
+from web_remote import Remote, local_ips, start_server
 
 DOG_XML = (
   Path(__file__).resolve().parents[2] / "hardware/rs_dog_sim/rs_dog.xml"
@@ -59,6 +72,7 @@ class Keyboard:
   def __init__(self):
     self.cmd = np.zeros(3)
     self.quit = False
+    self.user_took_over = False
 
   def press(self, key: str) -> None:
     if key == "w":
@@ -78,16 +92,32 @@ class Keyboard:
       return
     print(f"\n-> forward {self.cmd[0]:+.1f} m/s, turn {self.cmd[2]:+.1f} rad/s")
 
-  def poll_terminal(self) -> None:
+  def poll_terminal(self, walking: bool = True) -> None:
     if select.select([sys.stdin], [], [], 0)[0]:
-      self.press(sys.stdin.read(1).lower())
+      key = sys.stdin.read(1).lower()
+      if not walking:
+        # Before the policy runs, only q counts: a speed set now would make
+        # the dog start walking the moment it takes over.
+        if key == "q":
+          self.press(key)
+        else:
+          print("\n(still rising: steering starts once the policy is in control)")
+        return
+      self.user_took_over = True
+      self.press(key)
 
-  def run_script(self, script: str, start: threading.Event) -> None:
+  def run_script(self, script: str, start: threading.Event, then_quit: bool = True) -> None:
     start.wait()
     for item in script.split(","):
+      if self.user_took_over:
+        return
       self.press(item[0])
       time.sleep(float(item[1:]))
-    self.quit = True
+    if then_quit:
+      self.quit = True
+    elif not self.user_took_over:
+      self.cmd[:] = 0.0
+      print("\nintro done: you have control (w/s/a/d, x stop, q quit)")
 
 
 class SimDog:
@@ -117,6 +147,9 @@ class SimDog:
     self.kp = self.kd = 0.0
     self.torque = np.zeros(len(joints))
     self.viewer = None
+    if viewer and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+      print("no screen (DISPLAY not set, e.g. over SSH): running without the viewer")
+      viewer = False
     if viewer:
       import mujoco.viewer  # noqa: PLC0415
 
@@ -250,9 +283,21 @@ def main() -> None:
   parser.add_argument("--speed", type=float, default=20.0, help="rise deg/s")
   parser.add_argument("--fade", type=float, default=3.0, help="fade-out s")
   parser.add_argument("--max-error", type=float, default=35.0, help="deg")
+  parser.add_argument(
+    "--stance-tol", type=float, default=8.0,
+    help="deg: every joint this close to the stance before the policy takes over",
+  )
+  parser.add_argument("--settle", type=float, default=1.0, help="s in stance first")
   parser.add_argument("--script", help="e.g. w4,w4,x3,s4,a4,x3")
+  parser.add_argument(
+    "--intro", help="scripted start, then keyboard control, e.g. w3,x2"
+  )
   parser.add_argument("--log", help="CSV file for every control step")
   parser.add_argument("--yes", action="store_true", help="skip the safety prompt")
+  parser.add_argument(
+    "--web", type=int, nargs="?", const=8080, metavar="PORT",
+    help="phone remote on this port (default 8080) instead of the keyboard",
+  )
   args = parser.parse_args()
 
   contract = json.loads(Path(args.policy).with_suffix(".json").read_text())
@@ -279,14 +324,29 @@ def main() -> None:
 
   if not args.sim and not args.yes:
     print("All 12 motors will enable; the policy will move the legs.")
+    if args.web:
+      print("With --web they start passive; the phone's STAND button powers them.")
     if input("Dog held in the air, feet free, switch in reach? Type yes: ") != "yes":
       sys.exit("cancelled")
 
   keys = Keyboard()
   start = threading.Event()
-  if args.script:
+  if args.script and args.intro:
+    sys.exit("--script and --intro cannot be combined")
+  if args.web and (args.script or args.intro):
+    sys.exit("--web cannot be combined with --script or --intro")
+  remote: Remote | None = None
+  server = None
+  if args.web:
+    remote = Remote()
+    server = start_server(remote, args.web)
+    for ip in local_ips():
+      print(f"phone remote: open http://{ip}:{args.web} on the same Wi-Fi")
+  if args.script or args.intro:
     threading.Thread(
-      target=keys.run_script, args=(args.script, start), daemon=True
+      target=keys.run_script,
+      args=(args.script or args.intro, start, bool(args.script)),
+      daemon=True,
     ).start()
   fd = sys.stdin.fileno()
   old_tty = termios.tcgetattr(fd) if sys.stdin.isatty() and not args.script else None
@@ -317,25 +377,75 @@ def main() -> None:
     max_err = math.radians(args.max_error)
     last_action = np.zeros(n, np.float32)
     phase, gain, fade_t, bad_t = "rise", 1.0, 0.0, 0.0
-    late, worst_tick = 0, 0.0
-    print("rising into the stance... keys: w/s speed, a/d turn, x stop, q quit")
+    settle_t, warned = 0.0, False
+    late, worst_tick, shown_tick = 0, 0.0, 0.0
+    target = angle.copy()
+    error = ""
+    if remote is not None:
+      phase = "passive"
+      print("motors passive: press STAND on the phone. Terminal: q quits, Ctrl+C limp")
+    else:
+      print("rising into the stance... keys: w/s speed, a/d turn, x stop, q quit")
     t0 = next_tick = time.perf_counter()
     i = 0
     while dog.running():
       tick_start = time.perf_counter()
       if old_tty is not None:
-        keys.poll_terminal()
+        keys.poll_terminal(walking=phase == "walk")
       if keys.quit and phase != "fade":
         print("\n-> fading out")
         phase = "fade"
       angle, vel = dog.read()
-      if phase == "rise":
+      if remote is not None:
+        req = remote.take_mode()
+        if req == "estop":
+          if phase != "passive":
+            print("\n-> E-STOP from the phone: motors passive")
+          phase, gain = "passive", 1.0
+        elif req == "stand" and phase in ("passive", "walk"):
+          # From passive the rise starts where the legs are; from walking it
+          # starts at the last policy target, so there is no jump.
+          ref = angle.copy() if phase == "passive" else target.copy()
+          phase, settle_t, warned = "rise", 0.0, False
+          print("\n-> rising into the stance")
+        elif req == "walk" and phase == "stand":
+          phase = "walk"
+          last_action = np.zeros(n, np.float32)
+          print("\n-> walking: the policy is in control, steer with the joystick")
+        elif req == "sit" and phase in ("rise", "stand", "walk"):
+          phase, fade_t = "fade", 0.0
+          print("\n-> sitting: fading out")
+        vx, yaw, _ = remote.command()
+        keys.cmd[:] = (vx, 0.0, yaw) if phase == "walk" else (0.0, 0.0, 0.0)
+      if phase == "passive":
+        target = angle.copy()  # No torque: kp = kd = 0 below.
+      elif phase == "rise":
         ref = ref + np.clip(default - ref, -step, step)
         target = ref
-        if np.allclose(ref, default) and np.abs(angle - default).max() < 0.05:
-          phase = "walk"
-          start.set()
-          print("\nin stance: policy in control (stopped). Steer with w/s/a/d.")
+        if np.allclose(ref, default):
+          # Under the body's weight the joints sag a few degrees below the
+          # stance (kp 20: ~0.075 rad at 1.5 N*m); the policy was trained with
+          # that sag. Hand over once the legs have settled near the stance.
+          settle_t += dt
+          off = np.abs(angle - default)
+          if settle_t >= args.settle and off.max() < math.radians(args.stance_tol):
+            keys.cmd[:] = 0.0
+            if remote is not None:
+              phase = "stand"
+              print("\nin stance, holding: press WALK on the phone")
+            else:
+              phase = "walk"
+              start.set()
+              print("\nin stance: policy in control (stopped). Steer with w/s/a/d.")
+          elif settle_t >= args.settle + 3.0 and not warned:
+            warned = True
+            print(
+              f"\nnot handing over: {joints[int(off.argmax())]} is "
+              f"{math.degrees(off.max()):.1f} deg from the stance "
+              f"(--stance-tol {args.stance_tol:g}). q to quit."
+            )
+      elif phase == "stand":
+        target = default  # Hold the stance (phone mode, before WALK).
       elif phase == "walk":
         obs = np.concatenate(
           [
@@ -354,19 +464,24 @@ def main() -> None:
         fade_t += dt
         gain = max(0.0, 1.0 - fade_t / args.fade)
         if gain == 0.0:
-          break
+          if remote is None or keys.quit:
+            break
+          phase, gain = "passive", 1.0  # Phone mode: sit, then wait.
+          target = angle.copy()
+          print("\nsitting: motors passive. STAND to rise again.")
       target = (
         np.clip(target, ranges[:, 0], ranges[:, 1]) if phase == "walk" else target
       )
       err = np.abs(target - angle)
-      bad_t = bad_t + dt if err.max() > max_err and phase != "fade" else 0.0
+      bad_t = bad_t + dt if err.max() > max_err and phase not in ("fade", "passive") else 0.0
       if bad_t > 0.5:
         raise RuntimeError(
           f"{joints[int(err.argmax())]} is {math.degrees(err.max()):.0f} deg "
           "from its target"
         )
       sent = angle + np.clip(target - angle, -max_off, max_off)
-      dog.command(sent, kp * gain, kd * gain)
+      g = 0.0 if phase == "passive" else gain
+      dog.command(sent, kp * g, kd * g)
       tq = dog.torque
       if log:
         cols = ",".join(
@@ -375,7 +490,22 @@ def main() -> None:
         )
         c = keys.cmd
         log.write(f"{i * dt:.3f},{phase},{kp * gain:.2f},{c[0]},{c[1]},{c[2]},{cols}\n")
+      if remote is not None and i % 5 == 0:
+        temps = [t for t in dog.temperatures() if t == t]  # NaN in the sim
+        remote.publish({
+          "phase": phase,
+          "sim": bool(args.sim),
+          "cmd": [round(float(c), 2) for c in keys.cmd],
+          "temp_max": max(temps) if temps else None,
+          "torque_max": round(float(np.abs(tq).max()), 2),
+          "tick_ms": round(max(shown_tick, worst_tick) * 1000, 1),
+          "late": late,
+          "error": error,
+          "hint": warned and phase == "rise"
+          and "Not handing over: a joint is too far from the stance. SIT or E-STOP.",
+        })
       if i % 25 == 0:
+        shown_tick = worst_tick
         g = np.abs(tq).reshape(4, 3).max(0)
         temps = dog.temperatures()
         print(
@@ -400,11 +530,18 @@ def main() -> None:
     print(f"\ndone: {i} ticks in {elapsed:.1f} s ({i / elapsed:.1f} Hz), {late} late")
   except RuntimeError as exc:
     print("\nerror:", exc)
+    error = str(exc)
   finally:
     if old_tty is not None:
       termios.tcsetattr(fd, termios.TCSADRAIN, old_tty)
     if dog is not None:
       dog.stop()
+    if remote is not None:
+      # Let the phone show why the robot stopped before the server goes away.
+      remote.publish({"phase": "stopped", "sim": bool(args.sim),
+                      "error": error or "robot program ended"})
+      time.sleep(2.0)
+      server.shutdown()
     if log:
       log.close()
     print("motors stopped" if not args.sim else "sim closed")

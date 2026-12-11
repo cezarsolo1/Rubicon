@@ -278,4 +278,5 @@ only needs to keep up with the policy rate. P2/P3 must meet them on the Jetson.
    perception later)?
 7. **Arm link:** USB serial or Wi-Fi to the ESP32?
 8. **Message schema:** custom TOML plus a generator, or Python definitions that generate Rust?
-9. **App:** read-only at first, or can it send commands?
+9. ~~**App:** read-only at first, or can it send commands?~~ It sends commands: a phone
+   web page served by the Jetson on the local Wi-Fi (prototype `--web`, see `app/App.md`).

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Rubicon remote</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #1b2027; --line: #2b323c; --text: #e8ecf1; --dim: #8b95a3;
+    --ok: #3ccf7a; --warn: #f0b429; --bad: #ef4444; --accent: #4f9dff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+  body { display: flex; flex-direction: column; gap: 10px;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bad); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
+  #conn { font-weight: 600; }
+  #phase { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--panel);
+    border: 1px solid var(--line); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 13px; }
+  #banner { display: none; padding: 8px 10px; border-radius: 8px; background: #3a1d1d; color: #ffd4d4;
+    border: 1px solid #6b2a2a; }
+  #banner.show { display: block; }
+  #banner.info { background: #2c2a17; border-color: #5c5220; color: #f6e7a8; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px 6px; font-weight: 700; letter-spacing: .03em; touch-action: manipulation; }
+  button:active { filter: brightness(1.3); }
+  button:disabled { opacity: .35; }
+  button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; min-height: 0; }
+  #pad { position: relative; width: min(78vw, 46vh, 340px); aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle, #1f252d 0 60%, #181c22 61%); border: 2px solid var(--line);
+    touch-action: none; }
+  #pad.disabled { opacity: .35; }
+  #pad::before, #pad::after { content: ""; position: absolute; background: var(--line); }
+  #pad::before { left: 50%; top: 8%; bottom: 8%; width: 1px; }
+  #pad::after { top: 50%; left: 8%; right: 8%; height: 1px; }
+  .lbl { position: absolute; color: var(--dim); font-size: 12px; font-weight: 600; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; margin: -17% 0 0 -17%;
+    border-radius: 50%; background: #2d3540; border: 2px solid #48525f; z-index: 1;
+    box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  #pad.active #knob { background: var(--accent); border-color: #9cc6ff; }
+  .readout { display: flex; gap: 18px; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .readout b { color: var(--text); font-size: 18px; }
+  .cap { display: flex; align-items: center; gap: 10px; width: min(92vw, 380px); color: var(--dim); }
+  .cap input { flex: 1; accent-color: var(--accent); }
+  .cap output { width: 64px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  #estop { background: var(--bad); border-color: #ff8a8a; color: #fff; font-size: 22px; padding: 18px;
+    letter-spacing: .08em; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .stat span { display: block; color: var(--dim); font-size: 11px; }
+  .stat b { font-variant-numeric: tabular-nums; font-size: 15px; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    body { display: grid; grid-template-columns: 1fr minmax(220px, 34vw); grid-template-rows: auto auto 1fr auto;
+      column-gap: 14px; }
+    header, #banner { grid-column: 1 / -1; }
+    .stage { grid-column: 1; grid-row: 3 / 5; }
+    #pad { width: min(60vh, 46vw); }
+    .side { grid-column: 2; grid-row: 3 / 5; display: flex; flex-direction: column; gap: 8px; }
+    .modes { grid-column: 2; grid-row: 2; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  .side { display: contents; }
+  @media (orientation: landscape) and (max-height: 520px) { .side { display: flex; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="dot" id="dot"></div>
+    <div id="conn">connecting…</div>
+    <div id="phase">—</div>
+  </header>
+  <div id="banner"></div>
+
+  <div class="modes">
+    <button id="bStand" data-mode="stand">STAND</button>
+    <button id="bWalk" data-mode="walk">WALK</button>
+    <button id="bSit" data-mode="sit">SIT</button>
+  </div>
+
+  <div class="stage">
+    <div id="pad">
+      <div class="lbl" style="top:2%;left:50%;transform:translateX(-50%)">FWD</div>
+      <div class="lbl" style="bottom:2%;left:50%;transform:translateX(-50%)">BACK</div>
+      <div class="lbl" style="left:3%;top:50%;transform:translateY(-50%)">⟲</div>
+      <div class="lbl" style="right:3%;top:50%;transform:translateY(-50%)">⟳</div>
+      <div id="knob"></div>
+    </div>
+    <div class="readout">
+      <div>fwd <b id="rVx">+0.00</b> m/s</div>
+      <div>turn <b id="rYaw">+0.00</b> rad/s</div>
+    </div>
+    <label class="cap">max speed
+      <input id="cap" type="range" min="0.1" max="0.8" step="0.1" value="0.4">
+      <output id="capOut">0.4 m/s</output>
+    </label>
+  </div>
+
+  <div class="side">
+    <div class="stats">
+      <div class="stat"><span>temp max</span><b id="sTemp">—</b></div>
+      <div class="stat"><span>torque max</span><b id="sTq">—</b></div>
+      <div class="stat"><span>loop</span><b id="sTick">—</b></div>
+      <div class="stat"><span>late ticks</span><b id="sLate">—</b></div>
+    </div>
+    <button id="estop">E-STOP</button>
+  </div>
+
+<script>
+"use strict";
+// One request every 100 ms: joystick speed + heartbeat + (once) a mode request.
+// The robot zeroes the speed if it hears nothing for 0.3 s, so lifting your
+// finger or losing Wi-Fi both stop the dog.
+const PERIOD_MS = 100;
+const VX_MIN = -0.6, VX_MAX = 0.8, YAW_MAX = 0.9, DEADZONE = 0.12;
+const client = sessionStorage.client || (sessionStorage.client = Math.random().toString(36).slice(2));
+
+const $ = (id) => document.getElementById(id);
+const pad = $("pad"), knob = $("knob");
+let stick = { x: 0, y: 0 }, pointerId = null;
+let pendingMode = null, inFlight = false, lastOk = 0, status = {};
+
+// --- joystick ---------------------------------------------------------------
+function setStick(ev) {
+  const r = pad.getBoundingClientRect();
+  const R = r.width / 2;
+  let dx = (ev.clientX - r.left - R) / R, dy = (ev.clientY - r.top - R) / R;
+  const m = Math.hypot(dx, dy);
+  if (m > 1) { dx /= m; dy /= m; }
+  stick = { x: dx, y: -dy };
+  knob.style.transform = `translate(${dx * R * 0.66}px, ${-stick.y * R * 0.66}px)`;
+}
+function release() {
+  pointerId = null; stick = { x: 0, y: 0 };
+  knob.style.transform = ""; pad.classList.remove("active");
+}
+pad.addEventListener("pointerdown", (e) => {
+  if (!canDrive()) return;
+  pointerId = e.pointerId; pad.setPointerCapture(e.pointerId);
+  pad.classList.add("active"); setStick(e);
+});
+pad.addEventListener("pointermove", (e) => { if (e.pointerId === pointerId) setStick(e); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach((t) =>
+  pad.addEventListener(t, (e) => { if (e.pointerId === pointerId) release(); }));
+document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
+window.addEventListener("blur", release);
+
+const shape = (v) => (Math.abs(v) < DEADZONE ? 0 : Math.sign(v) * (Math.abs(v) - DEADZONE) / (1 - DEADZONE));
+function speed() {
+  if (pointerId === null || !canDrive()) return { vx: 0, yaw: 0 };
+  const cap = parseFloat($("cap").value);
+  const y = shape(stick.y), x = shape(stick.x);
+  const vx = Math.max(VX_MIN, Math.min(VX_MAX, y * (y > 0 ? cap : Math.min(cap, -VX_MIN))));
+  const yaw = -x * YAW_MAX * Math.min(1, cap / 0.4); // right on the stick = turn right = negative yaw
+  return { vx: Math.round(vx * 100) / 100, yaw: Math.round(Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw)) * 100) / 100 };
+}
+$("cap").addEventListener("input", () => { $("capOut").textContent = `${(+$("cap").value).toFixed(1)} m/s`; });
+
+// --- buttons ----------------------------------------------------------------
+document.querySelectorAll(".modes button").forEach((b) =>
+  b.addEventListener("click", () => { pendingMode = b.dataset.mode; send(); }));
+$("estop").addEventListener("click", () => { release(); pendingMode = "estop"; send(); });
+
+function canDrive() { return status.driver && status.phase === "walk" && Date.now() - lastOk < 600; }
+
+// --- link -------------------------------------------------------------------
+async function send() {
+  if (inFlight && pendingMode !== "estop") return;
+  inFlight = true;
+  const mode = pendingMode; pendingMode = null;
+  const { vx, yaw } = speed();
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 800);
+  try {
+    const r = await fetch("/api/tick", { method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client, vx, yaw, mode }) });
+    if (!r.ok) throw new Error(r.status);
+    status = await r.json(); lastOk = Date.now();
+  } catch (e) {
+    if (mode === "estop") pendingMode = "estop"; // keep trying until it lands
+  } finally { clearTimeout(to); inFlight = false; render(vx, yaw); }
+}
+setInterval(send, PERIOD_MS);
+
+// --- view -------------------------------------------------------------------
+const fmt = (v, d = 2) => (v >= 0 ? "+" : "") + v.toFixed(d);
+function render(vx, yaw) {
+  const live = Date.now() - lastOk < 600;
+  const dot = $("dot"); dot.className = "dot" + (live ? (status.driver ? " ok" : " warn") : "");
+  $("conn").textContent = !live ? "no link to robot" : status.driver ? (status.sim ? "driving (sim)" : "driving") : "watching";
+  const ph = status.phase || "—"; $("phase").textContent = live ? ph : "—";
+  const b = $("banner");
+  if (live && status.error) { b.className = "show"; b.textContent = status.error; }
+  else if (live && !status.driver) { b.className = "show info"; b.textContent = "Another phone is driving. Only E-STOP works here."; }
+  else if (live && status.hint) { b.className = "show info"; b.textContent = status.hint; }
+  else b.className = "";
+  const powered = ["rise", "stand", "walk"].includes(ph);
+  $("bStand").disabled = !(live && status.driver && ["passive", "walk"].includes(ph));
+  $("bWalk").disabled = !(live && status.driver && ph === "stand");
+  $("bSit").disabled = !(live && status.driver && powered);
+  ["bStand", "bWalk", "bSit"].forEach((id) => $(id).classList.remove("on"));
+  if (ph === "stand" || ph === "rise") $("bStand").classList.add("on");
+  if (ph === "walk") $("bWalk").classList.add("on");
+  if (ph === "fade") $("bSit").classList.add("on");
+  pad.classList.toggle("disabled", !canDrive());
+  if (!canDrive() && pointerId !== null) release();
+  const c = status.cmd || [vx, 0, yaw];
+  $("rVx").textContent = fmt(live ? c[0] : 0); $("rYaw").textContent = fmt(live ? c[2] : 0);
+  $("sTemp").textContent = status.temp_max != null ? `${status.temp_max.toFixed(0)} °C` : "—";
+  $("sTq").textContent = status.torque_max != null ? `${status.torque_max.toFixed(1)} N·m` : "—";
+  $("sTick").textContent = status.tick_ms != null ? `${status.tick_ms.toFixed(1)} ms` : "—";
+  $("sLate").textContent = status.late != null ? status.late : "—";
+}
+render(0, 0);
+</script>
+</body>
+</html>

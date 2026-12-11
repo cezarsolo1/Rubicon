@@ -38,7 +38,9 @@ construction tasks (see README.md).
 - `control/policy/round1/`: walking policy ONNX + `rs_dog_policy.json` (observation/action
   contract) + sim and hardware results.
 - `control/deploy/`: Python deploy scripts (read-only check, stand, air/floor walk, `--sim`).
-- `app/`, `infra/`, `sim/`: placeholders so far.
+- `app/`: phone remote web page (`app/web/index.html`, served by
+  `control/deploy/web_remote.py` via the walk script's `--web`); see `app/App.md`.
+- `infra/`, `sim/`: placeholders so far.
 
 ## Conventions
 - Python: use the project venv `.venv/` (`.venv/bin/python ...`); it has mujoco, scipy and
@@ -55,6 +57,11 @@ construction tasks (see README.md).
 
 ## Current status and next steps
 Keep this section up to date at the end of each working session.
+
+As of 2026-12-11:
+- Phone remote: `deploy_rs_dog_air_walk.py --web` serves a page on port 8080 (STAND/WALK/SIT,
+  joystick, E-STOP, status, 0.3 s dead man). Tested in sim only; not yet on the real robot.
+  `mujoco` was added to `.venv` (it was missing).
 
 As of 2026-12-07:
 - Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on
