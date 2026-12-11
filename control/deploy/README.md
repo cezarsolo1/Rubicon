@@ -22,6 +22,11 @@ python control/deploy/deploy_rs_dog_air_walk.py \
   --policy control/policy/round1/rs_dog_policy.onnx --log air.csv   # real robot
 ```
 
+Policies: `control/policy/round1/` (shuffles, feet up ~1 cm) and
+`control/policy/round2c_higher_foot/` (3–5 cm steps, sees the last 3 steps of its inputs).
+The input history length comes from the policy's `.json` (`history_length`, 1 if absent);
+`ObsHistory` stacks it the way training did and is cleared at the start of every walk.
+
 `--sim` uses the training model in `hardware/rs_dog_sim/`.
 
 ## Safety built in

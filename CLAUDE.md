@@ -70,8 +70,10 @@ As of 2026-12-07:
   See `control/motors/CAN.md`.
 - Walking: round 1 policy (`control/policy/round1/`) stands and steps on the real robot
   (shuffling gait, feet lift ≈ 1 cm, no IMU yet). Floor torques match the sim closely.
-- Next for walking: IMU in the loop, a better gait (round 2c: trained with the 10 N·m cap,
-  needs 3-step observation history in the deploy code), motor model re-measured at 40 V.
+- Round 2c (`control/policy/round2c_higher_foot/`): 3–5 cm steps, trained with the 10 N·m
+  cap, 3-step observation history now supported by the deploy code; simulated, not yet run
+  on the robot. Its legs swing in under the body, so it cannot walk off the parking stand.
+- Next for walking: air test of round 2c, IMU in the loop, motor model re-measured at 40 V.
 
 As of 2026-11-26:
 - Done: arm model, articulated dog model, dog + arm scene (all viewable in MuJoCo);

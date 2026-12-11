@@ -66,6 +66,33 @@ DOG_XML = (
 )
 
 
+class ObsHistory:
+  """Builds the policy input from the current observation terms.
+
+  With history h (from the contract), each term's last h values are stacked
+  oldest first, then the next term: the layout mjlab trains with. On the first
+  step every slot holds that step's value (mjlab backfills the same way).
+  h = 1 is a plain concatenation (round 1).
+  """
+
+  def __init__(self, history: int):
+    self.history = history
+    self.slots: list[list[np.ndarray]] | None = None
+
+  def reset(self) -> None:
+    self.slots = None
+
+  def push(self, terms: list[np.ndarray]) -> np.ndarray:
+    # Always copy: a caller may update its array in place next step (the
+    # keyboard command does), which would rewrite the stored history.
+    terms = [np.array(t, np.float32) for t in terms]
+    if self.slots is None:
+      self.slots = [[t] * self.history for t in terms]
+    else:
+      self.slots = [s[1:] + [t] for s, t in zip(self.slots, terms, strict=True)]
+    return np.concatenate([np.concatenate(s) for s in self.slots])
+
+
 class Keyboard:
   """The speed command, changed by keys from the terminal or a script."""
 
@@ -321,6 +348,13 @@ def main() -> None:
   ], names
   sess = ort.InferenceSession(args.policy)
   in_name = sess.get_inputs()[0].name
+  # Round 1's contract has no history entry (one step only).
+  history = ObsHistory(int(contract.get("history_length", 1)))
+  n_in = sum(o["size"] for o in contract["observation"]) * history.history
+  assert sess.get_inputs()[0].shape[-1] == n_in, (
+    f"policy takes {sess.get_inputs()[0].shape[-1]} inputs, the contract "
+    f"describes {n_in}: wrong .json for this .onnx?"
+  )
 
   if not args.sim and not args.yes:
     print("All 12 motors will enable; the policy will move the legs.")
@@ -411,6 +445,7 @@ def main() -> None:
         elif req == "walk" and phase == "stand":
           phase = "walk"
           last_action = np.zeros(n, np.float32)
+          history.reset()  # A new walk starts with a fresh history.
           print("\n-> walking: the policy is in control, steer with the joystick")
         elif req == "sit" and phase in ("rise", "stand", "walk"):
           phase, fade_t = "fade", 0.0
@@ -435,6 +470,7 @@ def main() -> None:
               print("\nin stance, holding: press WALK on the phone")
             else:
               phase = "walk"
+              history.reset()
               start.set()
               print("\nin stance: policy in control (stopped). Steer with w/s/a/d.")
           elif settle_t >= args.settle + 3.0 and not warned:
@@ -447,16 +483,16 @@ def main() -> None:
       elif phase == "stand":
         target = default  # Hold the stance (phone mode, before WALK).
       elif phase == "walk":
-        obs = np.concatenate(
+        obs = history.push(
           [
             np.zeros(3),  # No IMU: body still...
-            [0.0, 0.0, -1.0],  # ...and level.
+            np.array([0.0, 0.0, -1.0]),  # ...and level.
             angle - default,
             vel,
             last_action,
-            keys.cmd,
+            np.asarray(keys.cmd),
           ]
-        ).astype(np.float32)
+        )
         action = np.asarray(sess.run(None, {in_name: obs[None]})[0])[0]
         last_action = action.astype(np.float32)
         target = action * scale + offset
