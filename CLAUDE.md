@@ -61,7 +61,11 @@ Keep this section up to date at the end of each working session.
 As of 2026-12-11:
 - Phone remote: `deploy_rs_dog_air_walk.py --web` serves a page on port 8080 (STAND/WALK/SIT,
   joystick, E-STOP, status, 0.3 s dead man). Tested in sim only; not yet on the real robot.
-  `mujoco` was added to `.venv` (it was missing).
+  `mujoco` was added to `.venv` (it was missing). The page shows battery voltage (P_VBUS
+  read from one motor ~1/s, 5 ms timeout) instead of motor temperature.
+- Sim: `--sim --floor` puts the dog free on a floor (starts lying down, simulated IMU fed
+  to the policy, camera follows). On macOS run it with `.venv/bin/mjpython` for the viewer.
+  Round 2c and round 1 both stand up, walk, turn and stop there; `onnxruntime` added to `.venv`.
 
 As of 2026-12-07:
 - Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on

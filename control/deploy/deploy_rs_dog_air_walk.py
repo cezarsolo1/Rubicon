@@ -148,19 +148,22 @@ class Keyboard:
 
 
 class SimDog:
-  """MuJoCo copy of the dog with the trunk fixed in the air. RS00 PD law with
-  its torque-speed limit, 5 ms physics steps."""
+  """MuJoCo copy of the dog. RS00 PD law with its torque-speed limit, 5 ms
+  physics steps. Held in the air (trunk fixed), or with floor=True free on a
+  floor, where the simulated IMU feeds the policy."""
 
-  def __init__(self, joints: list[str], viewer: bool):
+  def __init__(self, joints: list[str], viewer: bool, floor: bool = False):
     import mujoco  # noqa: PLC0415  (only the sim needs it)
 
     self.mujoco = mujoco
+    self.floor = floor
     spec = mujoco.MjSpec.from_file(str(DOG_XML))
-    for j in list(spec.joints):
-      if j.type == mujoco.mjtJoint.mjJNT_FREE:
-        spec.delete(j)
-    spec.body("trunk").pos = np.array([0.0, 0.0, 0.5])
-    spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1])
+    if not floor:
+      for j in list(spec.joints):
+        if j.type == mujoco.mjtJoint.mjJNT_FREE:
+          spec.delete(j)
+      spec.body("trunk").pos = np.array([0.0, 0.0, 0.5])
+    spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[20, 20, 0.1])
     spec.worldbody.add_light(pos=[0, 0, 3], dir=[0, 0, -1])
     self.m = spec.compile()
     self.m.opt.timestep = 0.005
@@ -170,17 +173,51 @@ class SimDog:
     self.d = mujoco.MjData(self.m)
     self.qadr = [self.m.joint(n).qposadr[0] for n in joints]
     self.dadr = [self.m.joint(n).dofadr[0] for n in joints]
+    self.trunk = self.m.body("trunk").id
+    if floor:
+      # Start lying on the floor, legs folded, as after a SIT.
+      fold = {"hip": 0.0, "thigh": 1.4, "calf": -2.6}
+      for n, a in zip(joints, self.qadr, strict=True):
+        self.d.qpos[a] = next(v for k, v in fold.items() if f"_{k}_" in n)
+      mujoco.mj_forward(self.m, self.d)
+      feet = [self.d.site(f).xpos[2] for f in ("FL", "FR", "RL", "RR")]
+      lowest = min(min(feet) - 0.0165, self.d.xpos[self.trunk][2] - 0.03)
+      self.d.qpos[2] -= lowest - 0.002
+      mujoco.mj_forward(self.m, self.d)
     self.target = np.zeros(len(joints))
     self.kp = self.kd = 0.0
     self.torque = np.zeros(len(joints))
     self.viewer = None
-    if viewer and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+    if (
+      viewer
+      and sys.platform.startswith("linux")
+      and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    ):
       print("no screen (DISPLAY not set, e.g. over SSH): running without the viewer")
       viewer = False
     if viewer:
       import mujoco.viewer  # noqa: PLC0415
 
       self.viewer = mujoco.viewer.launch_passive(self.m, self.d)
+      if floor:
+        with self.viewer.lock():
+          self.viewer.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+          self.viewer.cam.trackbodyid = self.trunk
+          self.viewer.cam.distance = 1.5
+          self.viewer.cam.elevation = -20
+          self.viewer.cam.azimuth = 135
+
+  def imu(self) -> tuple[np.ndarray, np.ndarray]:
+    """Body-frame angular velocity and gravity direction (level = 0,0,-1)."""
+    if not self.floor:
+      return np.zeros(3), np.array([0.0, 0.0, -1.0])
+    rot = self.d.xmat[self.trunk].reshape(3, 3)
+    return self.d.qvel[3:6].copy(), rot.T @ np.array([0.0, 0.0, -1.0])
+
+  def body(self) -> tuple[float, float, float]:
+    """Trunk x, y, height (floor mode status line)."""
+    x, y, z = self.d.xpos[self.trunk]
+    return float(x), float(y), float(z)
 
   def read(self) -> tuple[np.ndarray, np.ndarray]:
     return self.d.qpos[self.qadr].copy(), self.d.qvel[self.dadr].copy()
@@ -206,6 +243,9 @@ class SimDog:
 
   def temperatures(self) -> list[float]:
     return [float("nan")] * len(self.qadr)
+
+  def battery(self) -> float | None:
+    return None  # No battery in the sim.
 
   def stop(self) -> None:
     self.kp = self.kd = 0.0
@@ -251,13 +291,38 @@ class RealDog:
     self.pool = ThreadPoolExecutor(max_workers=len(self.legs))
     self.kp = self.kd = 0.0
     self.sent = np.array([jt.angle() for jt in self.order])
+    # Battery: every motor reports the supply voltage; one is asked about once
+    # a second, in its channel's worker, with a short timeout (a lost reply
+    # must not stall the 50 Hz loop).
+    self.vbus_joint = self.order[0]
+    self.vbus: float | None = None
+    self.vbus_due = 0
+    self.vbus_every = 50
 
-  def _read_leg(self, group: list[Joint]) -> None:
+  def _read_vbus(self) -> None:
+    rs_at, m = self.rs_at, self.vbus_joint.motor
+    key = rs_at.struct.pack("<H", rs_at.P_VBUS)
+    m.bus.send(rs_at.ext(rs_at.T_READ, rs_at.HOST_ID, m.id), key + bytes(6))
+    r = m.bus.wait(
+      lambda e, d: ((e >> 24) & 0x1F) == rs_at.T_READ and d[:2] == key
+      and m.id in ((e >> 8) & 0xFF, e & 0xFF),
+      0.005,
+    )
+    if r is not None and len(r[1]) >= 8:
+      self.vbus = float(rs_at.struct.unpack_from("<f", r[1], 4)[0])
+
+  def _read_leg(self, group: list[Joint], vbus: bool = False) -> None:
     for jt in group:
       jt.motor.read_state()  # Re-sends the last command: a fresh reply.
+    if vbus and self.vbus_joint in group:
+      self._read_vbus()
 
   def read(self) -> tuple[np.ndarray, np.ndarray]:
-    list(self.pool.map(self._read_leg, self.legs))
+    self.vbus_due -= 1
+    want = self.vbus_due <= 0
+    if want:
+      self.vbus_due = self.vbus_every
+    list(self.pool.map(lambda g: self._read_leg(g, want), self.legs))
     angle = np.array([jt.angle() for jt in self.order])
     vel = np.array([jt.sign * jt.motor.fb["vel"] for jt in self.order])
     return angle, vel
@@ -278,6 +343,9 @@ class RealDog:
 
   def temperatures(self) -> list[float]:
     return [jt.motor.temperature for jt in self.order]
+
+  def battery(self) -> float | None:
+    return self.vbus
 
   def advance(self, dt: float) -> None:
     pass
@@ -304,6 +372,10 @@ def main() -> None:
   parser.add_argument("--sim", action="store_true", help="MuJoCo copy, held up")
   parser.add_argument("--no-viewer", action="store_true")
   parser.add_argument(
+    "--floor", action="store_true",
+    help="with --sim: free on a floor (starts lying down), simulated IMU fed to the policy",
+  )
+  parser.add_argument(
     "--map", default=str(Path(__file__).resolve().parents[1] / "motors" / "rs_dog_motors.json")
   )
   parser.add_argument("--rs-at-dir", default=str(Path(__file__).resolve().parents[1] / "motors"))
@@ -326,6 +398,8 @@ def main() -> None:
     help="phone remote on this port (default 8080) instead of the keyboard",
   )
   args = parser.parse_args()
+  if args.floor and not args.sim:
+    sys.exit("--floor needs --sim")
 
   contract = json.loads(Path(args.policy).with_suffix(".json").read_text())
   joints = contract["joints"]
@@ -399,7 +473,7 @@ def main() -> None:
   dog: SimDog | RealDog | None = None
   try:
     if args.sim:
-      dog = SimDog(joints, viewer=not args.no_viewer)
+      dog = SimDog(joints, viewer=not args.no_viewer, floor=args.floor)
     else:
       cfg = json.loads(Path(args.map).read_text())
       dog = RealDog(joints, cfg, args.rs_at_dir)
@@ -483,10 +557,15 @@ def main() -> None:
       elif phase == "stand":
         target = default  # Hold the stance (phone mode, before WALK).
       elif phase == "walk":
+        # No IMU on the robot yet: "still and level". The floor sim has one.
+        ang_vel, gravity = (
+          dog.imu() if isinstance(dog, SimDog)
+          else (np.zeros(3), np.array([0.0, 0.0, -1.0]))
+        )
         obs = history.push(
           [
-            np.zeros(3),  # No IMU: body still...
-            np.array([0.0, 0.0, -1.0]),  # ...and level.
+            ang_vel,
+            gravity,
             angle - default,
             vel,
             last_action,
@@ -533,6 +612,7 @@ def main() -> None:
           "sim": bool(args.sim),
           "cmd": [round(float(c), 2) for c in keys.cmd],
           "temp_max": max(temps) if temps else None,
+          "battery_v": None if (v := dog.battery()) is None else round(v, 1),
           "torque_max": round(float(np.abs(tq).max()), 2),
           "tick_ms": round(max(shown_tick, worst_tick) * 1000, 1),
           "late": late,
@@ -547,7 +627,9 @@ def main() -> None:
         print(
           f"\r{i * dt:6.1f}s {phase:4s} cmd {keys.cmd[0]:+.1f} m/s {keys.cmd[2]:+.1f}"
           f" rad/s | max tq hip {g[0]:4.1f} thigh {g[1]:4.1f} knee {g[2]:4.1f} N*m"
-          f" | {max(temps):.0f} C | tick {worst_tick * 1000:4.1f} ms   ",
+          f" | {max(temps):.0f} C | tick {worst_tick * 1000:4.1f} ms"
+          + (" | body x %+.2f y %+.2f h %.2f m" % dog.body() if args.floor else "")
+          + "   ",
           end="",
           flush=True,
         )

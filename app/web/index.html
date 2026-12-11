@@ -107,7 +107,7 @@
 
   <div class="side">
     <div class="stats">
-      <div class="stat"><span>temp max</span><b id="sTemp">—</b></div>
+      <div class="stat"><span>battery</span><b id="sBatt">—</b></div>
       <div class="stat"><span>torque max</span><b id="sTq">—</b></div>
       <div class="stat"><span>loop</span><b id="sTick">—</b></div>
       <div class="stat"><span>late ticks</span><b id="sLate">—</b></div>
@@ -215,7 +215,8 @@ function render(vx, yaw) {
   if (!canDrive() && pointerId !== null) release();
   const c = status.cmd || [vx, 0, yaw];
   $("rVx").textContent = fmt(live ? c[0] : 0); $("rYaw").textContent = fmt(live ? c[2] : 0);
-  $("sTemp").textContent = status.temp_max != null ? `${status.temp_max.toFixed(0)} °C` : "—";
+  $("sBatt").textContent = status.battery_v != null ? `${status.battery_v.toFixed(1)} V`
+    : status.sim ? "sim" : "—";
   $("sTq").textContent = status.torque_max != null ? `${status.torque_max.toFixed(1)} N·m` : "—";
   $("sTick").textContent = status.tick_ms != null ? `${status.tick_ms.toFixed(1)} ms` : "—";
   $("sLate").textContent = status.late != null ? status.late : "—";

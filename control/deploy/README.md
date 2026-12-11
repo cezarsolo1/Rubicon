@@ -27,7 +27,10 @@ Policies: `control/policy/round1/` (shuffles, feet up ~1 cm) and
 The input history length comes from the policy's `.json` (`history_length`, 1 if absent);
 `ObsHistory` stacks it the way training did and is cleared at the start of every walk.
 
-`--sim` uses the training model in `hardware/rs_dog_sim/`.
+`--sim` uses the training model in `hardware/rs_dog_sim/`, held in the air. Add `--floor`
+to let it loose on a floor (it starts lying down; STAND rises from the ground) with the
+simulated IMU fed to the policy and the camera following the dog. On macOS the viewer
+needs `mjpython` instead of `python` (`.venv/bin/mjpython`).
 
 ## Safety built in
 

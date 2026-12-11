@@ -8,16 +8,18 @@ A web page served by the robot itself: no app store, no cloud, nothing to instal
   opens `http://<jetson-ip>:8080` (printed at start; currently `192.168.88.199`).
   Tip: "Add to Home Screen" makes it open full screen like an app.
 - **What it does:** STAND / WALK / SIT, a joystick (forward/back + turn), a max-speed slider
-  (default 0.4 m/s), E-STOP, and live status (phase, applied command, max motor temperature,
+  (default 0.4 m/s), E-STOP, and live status (phase, applied command, battery voltage,
   max torque, loop time, late ticks, errors).
 - **Files:** `app/web/index.html` (the page, plain HTML/JS) and
   `control/deploy/web_remote.py` (server, Python standard library only).
 - **Start it:** `--web` on the walk script:
   ```sh
   .venv/bin/python control/deploy/deploy_rs_dog_air_walk.py --sim --no-viewer --web \
-    --policy control/policy/round1/rs_dog_policy.onnx      # sim
+    --policy control/policy/round2c_higher_foot/rs_dog_policy.onnx      # sim
+  .venv/bin/mjpython control/deploy/deploy_rs_dog_air_walk.py --sim --floor --web \
+    --policy control/policy/round2c_higher_foot/rs_dog_policy.onnx      # sim on the floor + viewer (macOS)
   .venv/bin/python control/deploy/deploy_rs_dog_air_walk.py --web \
-    --policy control/policy/round1/rs_dog_policy.onnx --log floor.csv   # real robot
+    --policy control/policy/round2c_higher_foot/rs_dog_policy.onnx --log floor.csv   # real robot
   ```
 
 ### Modes
