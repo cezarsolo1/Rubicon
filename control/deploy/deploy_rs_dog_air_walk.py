@@ -64,7 +64,7 @@ from deploy_rs_dog_stand import JOINTS, LEGS, Joint, locate_legs
 from web_remote import Remote, local_ips, start_server
 
 DOG_XML = (
-  Path(__file__).resolve().parents[2] / "hardware/rs_dog_sim/rs_dog.xml"
+  Path(__file__).resolve().parents[2] / "hardware/models/rs_dog/rs_dog.xml"
 )
 
 

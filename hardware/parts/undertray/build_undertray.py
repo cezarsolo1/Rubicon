@@ -1,7 +1,7 @@
 """Generate the under-body cable tray (undertray.stl).
 
 A flat plate that hangs under the two body tubes on zip ties. Underneath it carries the
-CAN hub case (hardware/stl/canhub_case_*_snap.stl, lid facing the ground) and the hub
+CAN hub case (hardware/parts/canhub_case/, lid facing the ground) and the hub
 module that merges the motor cables; zip-tie slots along the edges hold the cable runs.
 Everything is held with zip ties, no screws:
   - tubes: one tie round each tube at each saddle (4 ties, >= 150 mm, up to 5 mm wide);
@@ -12,9 +12,9 @@ Everything is held with zip ties, no screws:
     side of the case (2 ties).
 The 8 mm gap between the plate and the tubes is a covered channel for cables.
 
-Run:  .venv/bin/python hardware/mount/build_undertray.py
-Out:  hardware/mount/undertray.stl          (print frame: plate on the bed, saddles up)
-      hardware/mount/undertray_assembly.stl (tray + case + lid in the body-n.stl frame, for checking)
+Run:  .venv/bin/python hardware/parts/undertray/build_undertray.py
+Out:  hardware/parts/undertray/undertray.stl          (print frame: plate on the bed, saddles up)
+      hardware/parts/undertray/undertray_assembly.stl (tray + case + lid in the body-n.stl frame, for checking)
 
 Tray frame: x = across the body (as body-n.stl x), y = along the body, z = up,
 origin at the plate centre, plate bottom at z = 0. The tray is symmetric across x and
@@ -28,10 +28,11 @@ import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold
 
 HERE = Path(__file__).resolve().parent
-STL_DIR = HERE.parent / "stl"
+PARTS = HERE.parent
+CASE_DIR = PARTS / "canhub_case"
 SEG = 96
 
-# --- Body (measured from hardware/stl/body-n.stl) ------------------------------------------
+# --- Body (measured from hardware/parts/body_frame/body-n.stl) ------------------------------------------
 TUBE_X = 26.1          # tube centres at x = +/-26.1
 TUBE_R = 12.5          # tubes are 25 mm across
 TUBE_Z_BODY = -8.7     # tube centre height in the body frame
@@ -188,8 +189,8 @@ def main():
     tt = tris_of(tray)
     write_stl(HERE / "undertray.stl", tt)
 
-    base = case_in_tray_frame(load_stl(STL_DIR / "canhub_case_base_snap.stl"))
-    lid = lid_in_tray_frame(load_stl(STL_DIR / "canhub_case_lid_snap.stl"))
+    base = case_in_tray_frame(load_stl(CASE_DIR / "canhub_case_base_snap.stl"))
+    lid = lid_in_tray_frame(load_stl(CASE_DIR / "canhub_case_lid_snap.stl"))
     write_stl(HERE / "undertray_assembly.stl", to_body_frame(np.concatenate([tt, base, lid])))
 
     lo, hi = tt.reshape(-1, 3).min(0), tt.reshape(-1, 3).max(0)

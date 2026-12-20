@@ -59,7 +59,7 @@ FULL_BUILD_MASSES = (
 
 # Their shapes, solid, as boxes around each part's outline (trunk frame, m:
 # min corner, max corner), from the parts' STLs as placed in the Rubicon repo's
-# hardware/view_full_build.py. The trunk's own collision box ends 28.5 mm below
+# hardware/models/view_full_build.py. The trunk's own collision box ends 28.5 mm below
 # the body centre; the tray and the CAN-hub case under it reach 50 mm. No mass
 # (the tray and case are in the trunk's electronics placeholder, the battery
 # and mount in FULL_BUILD_MASSES). With the "_collision" suffix the collision

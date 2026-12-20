@@ -1,10 +1,10 @@
-"""Show the under-body tray on the walking-sim dog (hardware/rs_dog_sim), standing pose.
+"""Show the under-body tray on the walking-sim dog (hardware/models/rs_dog), standing pose.
 
 Tray (blue), CAN hub case base (dark) and lid (orange) are added to the trunk, placed
 from body-n.stl coordinates. Rebuilds undertray.stl first so you always see the script's
 current dimensions.
 
-Usage: .venv/bin/python hardware/mount/view_undertray.py [--no-legs]
+Usage: .venv/bin/python hardware/parts/undertray/view_undertray.py [--no-legs]
 """
 import json
 import sys
@@ -17,8 +17,8 @@ import numpy as np
 
 import build_undertray as b
 
-ROOT = Path(__file__).resolve().parents[2]
-SIM_XML = ROOT / "hardware/rs_dog_sim/rs_dog.xml"
+ROOT = Path(__file__).resolve().parents[3]
+SIM_XML = ROOT / "hardware/models/rs_dog/rs_dog.xml"
 POLICY = ROOT / "control/policy/round1/rs_dog_policy.json"
 
 
@@ -31,8 +31,8 @@ def body_to_trunk(tris):
 def main():
     b.main()  # regenerate the tray from the current parameters
     tray = b.load_stl(b.HERE / "undertray.stl")
-    base = b.case_in_tray_frame(b.load_stl(b.STL_DIR / "canhub_case_base_snap.stl"))
-    lid = b.lid_in_tray_frame(b.load_stl(b.STL_DIR / "canhub_case_lid_snap.stl"))
+    base = b.case_in_tray_frame(b.load_stl(b.CASE_DIR / "canhub_case_base_snap.stl"))
+    lid = b.lid_in_tray_frame(b.load_stl(b.CASE_DIR / "canhub_case_lid_snap.stl"))
 
     tmp = Path(tempfile.mkdtemp(prefix="undertray_"))
     parts = {"tray": (tray, "0.20 0.45 0.85 1"), "case_base": (base, "0.25 0.25 0.28 1"),

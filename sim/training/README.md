@@ -8,7 +8,7 @@ be repeated or continued on any machine.
 
 - `mjlab/`: files to copy into an mjlab checkout, at the same paths:
   - `src/mjlab/asset_zoo/robots/rs_dog/`: the dog model (`rs_dog.xml` + meshes, same as
-    `hardware/rs_dog_sim/`) and `rs_dog_constants.py` (RS00 motor model, full-build masses
+    `hardware/models/rs_dog/`) and `rs_dog_constants.py` (RS00 motor model, full-build masses
     and solid part shapes: tray, CAN-hub case, second battery, servo mount).
   - `src/mjlab/asset_zoo/robots/single_actuator/`, `single_leg/`: the measured RS00 model
     the dog uses, and the single-motor / single-leg steps that came before it.

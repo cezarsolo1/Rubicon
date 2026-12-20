@@ -18,29 +18,24 @@ construction tasks (see README.md).
   open questions in its last section).
 
 ## Repo layout
-- `hardware/ro-arm/`: RoArm-M2 MuJoCo model (`ro-arm.xml`), URDF, meshes, `view.py`.
-- `hardware/dog/`: articulated dog model. `build_dog.py` generates `dog.xml`, `meshes/` and
-  `../dog_with_arm.xml` from `hardware/Full_dog.stl`. Generated files: edit the script, not the XML.
-  `Full_dog.stl` was removed from the tree; restore with
-  `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding.
-- `hardware/dog_with_arm.xml`: dog + arm on the front plate; `hardware/view_dog_arm.py` opens it.
-- `hardware/rs_dog_sim/`: the dog model the walking policy was trained on (mjlab `rs_dog.xml`,
-  joint names `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`, built separately from `hardware/dog/`).
-- `hardware/stl/`: printable/reference STLs (`body-n.stl` = body frame: two end plates + two
-  Ø25 mm tubes; CAN hub snap case base + lid; `torso_servo_mount.stl`).
-- `hardware/mount/`: `build_undertray.py` generates `undertray.stl`, a zip-tie cable tray
-  under the body tubes for the CAN hub case and cable hub (edit the script, not the STL).
-- `hardware/mount/build_oak_mount.py`: generates `oak_mount.stl`, the zip-tie OAK-D Lite
-  mount on the torso servo mount's saddle (camera 20 deg up); `oak_mount_A1mini_PLA.3mf` =
-  Bambu Studio project.
+- `hardware/`: see `hardware/README.md` for the index. Three groups:
+  - `models/`: simulation models. `rs_dog/` = the model the walking policy trains on (mjlab
+    `rs_dog.xml`, joints `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`). `dog/` = articulated dog:
+    `build_dog.py` generates `dog.xml`, `meshes/` and `../dog_with_arm.xml` from
+    `hardware/Full_dog.stl` (edit the script, not the XML; restore the STL with
+    `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding). `ro-arm/` = RoArm-M2
+    model, URDF, `view.py`. `view_dog_arm.py` opens dog + arm. `view_full_build.py` = the full
+    build (servo mount, second battery, tray, CAN case) parked on the stand with physics at
+    the measured 6.0 kg; `out.png` argument = settle, report and render.
+  - `parts/`: 3D-printed parts, one folder each (script, STL, slicer .3mf together; edit the
+    script, not the STL). `body_frame/` (`body-n.stl`: two end plates + two Ø25 mm tubes),
+    `canhub_case/` (snap base + lid), `torso_servo_mount/`, `undertray/` (zip-tie cable tray
+    under the tubes for the CAN hub case; `view_undertray.py` shows it on the sim dog),
+    `oak_mount/` (OAK-D Lite on the servo mount saddle, camera 20 deg up; `.3mf` = Bambu
+    Studio project), `stand/` (parking stand: 2 towers + 2 floor bars; `view_stand.py`).
+  - `electronics/`: wiring diagram link and notes.
 - `control/camera/`: `oak_depth_stream.py` (live colour + depth + distance web page, port
   8090, runs on the Jetson) and `OAK.md` (setup, udev rule, SSD install).
-- `hardware/stand/`: `build_stand.py` generates the parking stand (2 towers cradling the tubes,
-  2 floor bars, zip ties); `view_stand.py` / `hardware/mount/view_undertray.py` show them on
-  the sim dog.
-- `hardware/view_full_build.py`: the full build (torso servo mount, second battery, tray, CAN
-  case) parked on the stand with physics at the measured 6.0 kg; `out.png` argument = settle,
-  report and render. Its docstring records where the mount and battery sit.
 - `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
   `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
 - `control/policy/round1/`: walking policy ONNX + `rs_dog_policy.json` (observation/action
@@ -75,7 +70,7 @@ As of 2026-12-20:
 - Walking: round 19 (`control/policy/round19_go2_recipe/`), Unitree's Go2 reward recipe on
   the 6 kg full build with a 13 N·m cap, is the chosen policy (sim only so far).
 - OAK-D Lite: works on the Jetson. Live colour + depth + distance page on port 8090
-  (`control/camera/`). Camera mount `hardware/mount/oak_mount.stl` designed and sliced,
+  (`control/camera/`). Camera mount `hardware/parts/oak_mount/oak_mount.stl` designed and sliced,
   not printed yet; check USB-C up vs down before printing (the mount assumes USB-C up).
 - Jetson: install new software on the 1 TB SSD (`/mnt/ssd`), not the SD card.
 - Real-robot gap: the deploy script still feeds the policy a fake level IMU; the BNO055

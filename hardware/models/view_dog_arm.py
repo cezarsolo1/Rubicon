@@ -1,6 +1,6 @@
 """Open the dog + RoArm-M2 scene in the MuJoCo viewer, arm at its home pose.
 
-Usage: .venv/bin/python hardware/view_dog_arm.py
+Usage: .venv/bin/python hardware/models/view_dog_arm.py
 """
 from pathlib import Path
 

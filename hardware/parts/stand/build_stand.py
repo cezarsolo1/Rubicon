@@ -1,11 +1,11 @@
 """Generate the parking stand: two towers that cradle the body tubes, tied to two floor bars.
 
 The robot rests on both tubes at each end, in the short straight stretch between the
-under-body tray (hardware/mount) and the tube flares at the end plates. Each tower's
+under-body tray (hardware/parts/undertray) and the tube flares at the end plates. Each tower's
 U-cradles hold the tubes 52 mm apart and the 170 mm wide feet stop it rolling sideways;
 two bars join the feet so the towers stay square. Everything is held with zip ties.
 
-Run:  .venv/bin/python hardware/stand/build_stand.py
+Run:  .venv/bin/python hardware/parts/stand/build_stand.py
 Out:  stand_tower.stl  (print 2, upright: foot on the bed, cradles up)
       stand_bar.stl    (print 2, flat; turn it diagonal on a 180 mm bed)
       stand_assembly.stl (towers + bars in the stand frame, for checking)
@@ -24,7 +24,7 @@ import numpy as np
 from manifold3d import Manifold
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "mount"))
+sys.path.insert(0, str(HERE.parent / "undertray"))
 from build_undertray import TUBE_R, TUBE_X, rounded_rect, slot, tris_of, write_stl  # noqa: E402
 
 SEG = 96

@@ -48,7 +48,7 @@ the shared parts of `rs_dog_policy.json`.
   centreline and the front-left knee to ~14 mm from it (round 1: never closer than ~23 mm).
   Keep that in mind for anything mounted low under the body. It also drifts ~11 cm to one
   side per metre walked.
-- **It cannot walk off the parking stand** (`hardware/stand`): in simulation the rear-right
+- **It cannot walk off the parking stand** (`hardware/parts/stand`): in simulation the rear-right
   leg catches a tower after ~10 cm, even with tower tops narrowed to ±30 mm. Stand up from
   the stand, then lift the robot off or slide the stand out before walking. (Round 1 at
   0.4 m/s did walk off a ±30 mm version.)

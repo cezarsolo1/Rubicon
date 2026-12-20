@@ -1,7 +1,7 @@
 """OAK-D Lite camera mount on top of the torso servo mount's saddle, camera tilted
 20 deg up, fixed with zip ties only. Generates oak_mount.stl (this folder).
 
-Coordinates are the mjlab trunk frame (as in hardware/view_full_build.py), mm: x forward from the body centre, y left, z up. The servo mount's
+Coordinates are the mjlab trunk frame (as in hardware/models/view_full_build.py), mm: x forward from the body centre, y left, z up. The servo mount's
 saddle top is flat at z = 43 over x 30..70, y -43..43; under its top bridge a tunnel
 (y about -11..+9, z 7..35) runs front to back. Two zip ties at y = -5 and +3 go over
 this mount's base plate, down the saddle's front face, back through the tunnel and up
@@ -14,7 +14,7 @@ official enclosure model (DM9095_enclosure.stp, 91 x 28 x 17.45 mm).
 Print: PLA, tree supports, 3 walls, 25 % infill (~57 g, 2.5 h on an A1 mini);
 oak_mount_A1mini_PLA.3mf is the ready Bambu Studio project.
 
-.venv/bin/python hardware/mount/build_oak_mount.py [OUT_DIR]
+.venv/bin/python hardware/parts/oak_mount/build_oak_mount.py [OUT_DIR]
 """
 
 import sys

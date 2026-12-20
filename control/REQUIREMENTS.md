@@ -53,7 +53,7 @@ mowing, …), and the TypeScript app's own features (it connects through the gat
 | IMU | **Bosch BNO055** (generic board, no PS0/PS1 pins) | I²C (Jetson header pins 3/5, bus 7, address 0x28 or 0x29) | Fused orientation output up to 100 Hz (§10 risk R-3) |
 | Camera | **[OPEN]** model, on the robot base | USB or CSI | §6.6 |
 | Onboard computer | **NVIDIA Jetson Orin Nano 8 GB** (JetPack 6) | — | Linux; real-time kernel **[OPEN]** |
-| Simulation | MuJoCo: `hardware/dog_with_arm.xml` | Python bindings | Stands in for all hardware |
+| Simulation | MuJoCo: `hardware/models/dog_with_arm.xml` | Python bindings | Stands in for all hardware |
 
 Joint naming follows the sim model: `{FL,FR,BL,BR}_{abduct,hip,knee}` and
 `arm_{base,shoulder,elbow,gripper}`. Front = +Y, left = −X.
@@ -155,7 +155,7 @@ only needs to keep up with the policy rate. P2/P3 must meet them on the Jetson.
     `supervisor` rejects arm motion during `walk`.
   - Walking with the arm's mass on the front plate may be degraded in sim; that is accepted
     for P1. It is a known gap, not a bug.
-  - The sim can optionally run without the arm (`hardware/dog/dog.xml`) to check the policy
+  - The sim can optionally run without the arm (`hardware/models/dog/dog.xml`) to check the policy
     on the model it was trained for.
 
 ### 6.5 Estimation

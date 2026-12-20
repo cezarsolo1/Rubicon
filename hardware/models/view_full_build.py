@@ -5,8 +5,8 @@ Gravity is on, the stand is solid (a 2 mm height map of stand_assembly.stl), the
 underside collides as its real parts (tubes, end plates, tray, CAN case) and the 12 motors
 hold the parked pose like the RS00 MIT loop (kp 20, kd 1, +/-14 N*m).
 
-Usage: .venv/bin/python hardware/view_full_build.py              # viewer
-       .venv/bin/python hardware/view_full_build.py out.png      # settle 2 s, report, render
+Usage: .venv/bin/python hardware/models/view_full_build.py              # viewer
+       .venv/bin/python hardware/models/view_full_build.py out.png      # settle 2 s, report, render
 
 Positions are along the body, measured forward from its centre (mm):
   torso servo mount  saddle on the tubes at +30..+70, servo holder on the left at +30..+135.
@@ -22,9 +22,9 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-HW = Path(__file__).resolve().parent
-sys.path.insert(0, str(HW / "mount"))
-sys.path.insert(0, str(HW / "stand"))
+HW = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HW / "parts/undertray"))
+sys.path.insert(0, str(HW / "parts/stand"))
 import build_undertray as ut  # noqa: E402
 import view_stand as vs  # noqa: E402
 from view_undertray import SIM_XML, body_to_trunk  # noqa: E402
@@ -66,7 +66,7 @@ def build():
     col(trunk, "tray_c", [0.0875, 0.046, 0.009], [0, 0, -0.0242])
     col(trunk, "case_c", [0.0452, 0.0299, 0.00985], [-0.027, 0, -0.04305])
 
-    mount = ut.load_stl(ut.STL_DIR / "torso_servo_mount.stl")
+    mount = ut.load_stl(ut.PARTS / "torso_servo_mount/torso_servo_mount.stl")
     mount[..., 1] += ut.BODY_Y_CENTRE + MOUNT_SHIFT
     mount_t = body_to_trunk(mount)
     vis(trunk, "servo_mount", mount_t, [0.95, 0.75, 0.1, 1])
@@ -80,12 +80,12 @@ def build():
     vis(trunk, "tray", body_to_trunk(ut.to_body_frame(ut.load_stl(ut.HERE / "undertray.stl"))),
         [0.2, 0.45, 0.85, 1])
     vis(trunk, "case_base", body_to_trunk(ut.to_body_frame(ut.case_in_tray_frame(
-        ut.load_stl(ut.STL_DIR / "canhub_case_base_snap.stl")))), [0.25, 0.25, 0.28, 1])
+        ut.load_stl(ut.CASE_DIR / "canhub_case_base_snap.stl")))), [0.25, 0.25, 0.28, 1])
     vis(trunk, "case_lid", body_to_trunk(ut.to_body_frame(ut.lid_in_tray_frame(
-        ut.load_stl(ut.STL_DIR / "canhub_case_lid_snap.stl")))), [0.95, 0.55, 0.15, 1])
+        ut.load_stl(ut.CASE_DIR / "canhub_case_lid_snap.stl")))), [0.95, 0.55, 0.15, 1])
 
     # Stand: looks from the STL, solid from a height map of the same STL (rays straight down).
-    stand = vs.stand_to_world(ut.load_stl(HW / "stand/stand_assembly.stl"))
+    stand = vs.stand_to_world(ut.load_stl(HW / "parts/stand/stand_assembly.stl"))
     vis(spec.worldbody, "stand", stand, [0.3, 0.75, 0.35, 1])
     probe = mujoco.MjSpec()
     ut.write_stl(tmp / "probe.stl", stand * 1000)

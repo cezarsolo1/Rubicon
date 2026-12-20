@@ -3,7 +3,7 @@
 Rebuilds the stand and tray from their scripts first, then opens the MuJoCo viewer with the
 trunk resting on the cradles and the legs bent so the feet touch the floor.
 
-Usage: .venv/bin/python hardware/stand/view_stand.py
+Usage: .venv/bin/python hardware/parts/stand/view_stand.py
 """
 import sys
 import tempfile
@@ -14,7 +14,7 @@ import mujoco.viewer
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "mount"))
+sys.path.insert(0, str(HERE.parent / "undertray"))
 import build_stand as st  # noqa: E402
 import build_undertray as ut  # noqa: E402
 from view_undertray import SIM_XML, body_to_trunk  # noqa: E402
@@ -42,8 +42,8 @@ def build_model():
 
     trunk = spec.body("trunk")
     tray = ut.load_stl(ut.HERE / "undertray.stl")
-    base = ut.case_in_tray_frame(ut.load_stl(ut.STL_DIR / "canhub_case_base_snap.stl"))
-    lid = ut.lid_in_tray_frame(ut.load_stl(ut.STL_DIR / "canhub_case_lid_snap.stl"))
+    base = ut.case_in_tray_frame(ut.load_stl(ut.CASE_DIR / "canhub_case_base_snap.stl"))
+    lid = ut.lid_in_tray_frame(ut.load_stl(ut.CASE_DIR / "canhub_case_lid_snap.stl"))
     for name, tris, rgba in (("tray", tray, [0.2, 0.45, 0.85, 1]), ("case_base", base, [0.25, 0.25, 0.28, 1]),
                              ("case_lid", lid, [0.95, 0.55, 0.15, 1])):
         add(trunk, name, body_to_trunk(ut.to_body_frame(tris)), rgba)

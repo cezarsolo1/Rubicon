@@ -48,7 +48,7 @@ Downloads and caches on the Jetson also live on the SSD: `~/Downloads` and
 
 ## Mount
 
-`hardware/mount/build_oak_mount.py` makes `oak_mount.stl`: a zip-tie mount on top of
+`hardware/parts/oak_mount/build_oak_mount.py` makes `oak_mount.stl`: a zip-tie mount on top of
 the torso servo mount's saddle, camera raised above the servo holder and tilted 20 deg
 up. Two ties go round the saddle's bridge, one tie each side of the camera between the
 lenses. `oak_mount_A1mini_PLA.3mf` is the ready Bambu Studio project (A1 mini, PLA).
