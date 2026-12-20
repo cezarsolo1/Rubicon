@@ -20,13 +20,14 @@ construction tasks (see README.md).
 ## Repo layout
 - `hardware/`: see `hardware/README.md` for the index. Three groups:
   - `models/`: simulation models. `rs_dog/` = the model the walking policy trains on (mjlab
-    `rs_dog.xml`, joints `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`). `dog/` = articulated dog:
-    `build_dog.py` generates `dog.xml`, `meshes/` and `../dog_with_arm.xml` from
+    `rs_dog.xml`, joints `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`). `rs_dog/dog/` = **older
+    version** of the dog model (see its README), kept because it is the only one with the
+    arm: `build_dog.py` generates `dog.xml`, `dog_with_arm.xml` and `meshes/` from
     `hardware/Full_dog.stl` (edit the script, not the XML; restore the STL with
-    `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding). `ro-arm/` = RoArm-M2
-    model, URDF, `view.py`. `view_dog_arm.py` opens dog + arm. `view_full_build.py` = the full
-    build (servo mount, second battery, tray, CAN case) parked on the stand with physics at
-    the measured 6.0 kg; `out.png` argument = settle, report and render.
+    `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding); `view_dog_arm.py`
+    opens dog + arm. `ro-arm/` = RoArm-M2 model, URDF, `view.py`. `view_full_build.py` = the
+    full build (servo mount, second battery, tray, CAN case) parked on the stand with physics
+    at the measured 6.0 kg; `out.png` argument = settle, report and render.
   - `parts/`: 3D-printed parts, one folder each (script, STL, slicer .3mf together; edit the
     script, not the STL). `body_frame/` (`body-n.stl`: two end plates + two Ø25 mm tubes),
     `canhub_case/` (snap base + lid), `torso_servo_mount/`, `undertray/` (zip-tie cable tray

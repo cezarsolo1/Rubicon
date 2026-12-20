@@ -5,10 +5,9 @@ Run every script from the repo root with the project venv, e.g.
 
 ## models/ — simulation models (MuJoCo / URDF)
 - `rs_dog/`: the dog model the walking policy is trained on (mjlab `rs_dog.xml`).
-- `dog/`: articulated dog. `build_dog.py` generates `dog.xml`, `meshes/` and
-  `../dog_with_arm.xml` from `hardware/Full_dog.stl` (edit the script, not the XML).
+  - `dog/`: **older version** of the dog model, with the arm variant `dog_with_arm.xml`
+    (see its README).
 - `ro-arm/`: RoArm-M2-S model and URDF; `view.py` opens it.
-- `dog_with_arm.xml`: dog + arm on the front plate; `view_dog_arm.py` opens it.
 - `view_full_build.py`: the full 6.0 kg build parked on the stand, with physics.
 
 ## parts/ — 3D-printed parts
