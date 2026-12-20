@@ -1,0 +1,29 @@
+<mujoco model="single_motor">
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".1 .2 .3" rgb2=".2 .3 .4" width="300" height="300"/>
+    <material name="grid" texture="grid" texrepeat="8 8" reflectance=".2"/>
+    <material name="arm" rgba=".1 .5 .8 1"/>
+    <material name="tip" rgba=".8 .2 .1 1"/>
+  </asset>
+
+  <worldbody>
+    <light name="light" pos="0 0 4"/>
+    <camera name="fixed" pos="0 -1.5 1.2" zaxis="0 -1 0.3"/>
+    <geom name="floor" pos="0 0 -.05" size="4 4 .2" type="plane" material="grid"/>
+    <!-- Vertical axle: the arm spins in a horizontal plane, so gravity exerts no torque
+         on the joint. Same as a bare motor with a bar bolted to the shaft on a bench. -->
+    <body name="arm" pos="0 0 0.5">
+      <!-- armature = reflected rotor inertia; damping = bearing/viscous friction. -->
+      <joint name="motor_joint" type="hinge" axis="0 0 1" damping="0.05" armature="0.01"/>
+      <geom name="hub" type="cylinder" size="0.04 0.03" material="arm" mass="0.1"/>
+      <geom name="bar" type="capsule" fromto="0 0 0 0.2 0 0" size="0.015" material="arm" mass="0.1"/>
+      <geom name="tip" type="sphere" pos="0.2 0 0" size="0.03" material="tip" mass="0.05"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!-- Torque motor. The policy outputs [-1, 1]; gear scales that to N*m.
+         1 Nm is deliberately far below the RS00's 14 Nm peak, for safe first tests. -->
+    <motor name="motor" joint="motor_joint" gear="1" ctrllimited="true" ctrlrange="-1 1"/>
+  </actuator>
+</mujoco>

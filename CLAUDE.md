@@ -48,7 +48,12 @@ construction tasks (see README.md).
 - `control/deploy/`: Python deploy scripts (read-only check, stand, air/floor walk, `--sim`).
 - `app/`: phone remote web page (`app/web/index.html`, served by
   `control/deploy/web_remote.py` via the walk script's `--web`); see `app/App.md`.
-- `infra/`, `sim/`: placeholders so far.
+- `control/imu/imu_watch.py`: live BNO055 readout on the Jetson (I²C, stdlib only), in the
+  policy's terms (projected gravity, angular velocity).
+- `sim/training/`: the mjlab additions used to train the walking policies (dog model, tasks,
+  reward recipes, export/eval scripts), round 19's checkpoint, setup and training commands.
+- `docs/notes/`: learning notes (RS00 motor to leg, single-actuator worked example).
+- `infra/`: placeholder so far.
 
 ## Conventions
 - Python: use the project venv `.venv/` (`.venv/bin/python ...`); it has mujoco, scipy and
@@ -73,6 +78,8 @@ As of 2026-12-20:
   (`control/camera/`). Camera mount `hardware/mount/oak_mount.stl` designed and sliced,
   not printed yet; check USB-C up vs down before printing (the mount assumes USB-C up).
 - Jetson: install new software on the 1 TB SSD (`/mnt/ssd`), not the SD card.
+- Real-robot gap: the deploy script still feeds the policy a fake level IMU; the BNO055
+  (`control/imu/imu_watch.py`) has to be wired in before round 19 runs on the robot.
 - Next for vision: 3D mapping (RTAB-Map first, Isaac ROS cuVSLAM + nvblox later).
 
 As of 2026-12-11:

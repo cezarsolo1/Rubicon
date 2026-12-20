@@ -1,0 +1,13 @@
+diff --git a/src/mjlab/tasks/velocity/mdp/velocity_command.py b/src/mjlab/tasks/velocity/mdp/velocity_command.py
+index 8d0e576ec..0c3cb3ceb 100644
+--- a/src/mjlab/tasks/velocity/mdp/velocity_command.py
++++ b/src/mjlab/tasks/velocity/mdp/velocity_command.py
+@@ -164,6 +164,8 @@ class UniformVelocityCommand(CommandTerm):
+       enabled = server.gui.add_checkbox("Enable", initial_value=False)
+ 
+       for label, max_val in axes:
++        # The Max slider's lower bound is 0.1: a fixed-zero axis would fail.
++        max_val = max(max_val, 0.1)
+         max_input = server.gui.add_slider(
+           f"Max {label}",
+           initial_value=max_val,
