@@ -1,7 +1,7 @@
 """OAK-D Lite camera mount on top of the torso servo mount's saddle, camera tilted
 20 deg up, fixed with zip ties only. Generates oak_mount.stl (this folder).
 
-Coordinates are the mjlab trunk frame (as in hardware/models/view_full_build.py), mm: x forward from the body centre, y left, z up. The servo mount's
+Coordinates are the mjlab trunk frame (as in software/sim/models/view_full_build.py), mm: x forward from the body centre, y left, z up. The servo mount's
 saddle top is flat at z = 43 over x 30..70, y -43..43; under its top bridge a tunnel
 (y about -11..+9, z 7..35) runs front to back. Two zip ties at y = -5 and +3 go over
 this mount's base plate, down the saddle's front face, back through the tunnel and up

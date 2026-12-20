@@ -1,4 +1,4 @@
-"""Show the under-body tray on the walking-sim dog (hardware/models/rs_dog), standing pose.
+"""Show the under-body tray on the walking-sim dog (software/sim/models/rs_dog), standing pose.
 
 Tray (blue), CAN hub case base (dark) and lid (orange) are added to the trunk, placed
 from body-n.stl coordinates. Rebuilds undertray.stl first so you always see the script's
@@ -18,8 +18,8 @@ import numpy as np
 import build_undertray as b
 
 ROOT = Path(__file__).resolve().parents[3]
-SIM_XML = ROOT / "hardware/models/rs_dog/rs_dog.xml"
-POLICY = ROOT / "control/policy/round1/rs_dog_policy.json"
+SIM_XML = ROOT / "software/sim/models/rs_dog/rs_dog.xml"
+POLICY = ROOT / "software/control/policy/round1/rs_dog_policy.json"
 
 
 def body_to_trunk(tris):

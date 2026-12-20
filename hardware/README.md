@@ -1,14 +1,10 @@
 # Hardware
 
-Run every script from the repo root with the project venv, e.g.
-`.venv/bin/python hardware/models/view_full_build.py`.
+The physical build: printed parts and electronics. Simulation models are in
+`software/sim/models/`, the arm model in `modules/ro-arm/`.
 
-## models/ — simulation models (MuJoCo / URDF)
-- `rs_dog/`: the dog model the walking policy is trained on (mjlab `rs_dog.xml`).
-  - `dog/`: **older version** of the dog model, with the arm variant `dog_with_arm.xml`
-    (see its README).
-- The RoArm-M2-S arm model is in `modules/ro-arm/` at the repo root.
-- `view_full_build.py`: the full 6.0 kg build parked on the stand, with physics.
+Run every script from the repo root with the project venv, e.g.
+`.venv/bin/python hardware/parts/undertray/view_undertray.py`.
 
 ## parts/ — 3D-printed parts
 One folder per part. Where there is a `build_*.py`, edit it and rerun; don't edit the STL.

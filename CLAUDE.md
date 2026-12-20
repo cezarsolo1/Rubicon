@@ -14,44 +14,50 @@ construction tasks (see README.md).
   model not chosen yet), RoArm-M2-S arm (ESP32, serial JSON).
 - Walking: RL PPO policy, ONNX, 50 Hz, MIT (impedance) mode, trained **without** the arm.
   A policy trained with the arm comes later.
-- Full requirements: `control/REQUIREMENTS.md` (draft, written together with the user;
+- Full requirements: `software/control/REQUIREMENTS.md` (draft, written together with the user;
   open questions in its last section).
 
 ## Repo layout
-- `hardware/`: see `hardware/README.md` for the index. Three groups:
-  - `models/`: simulation models. `rs_dog/` = the model the walking policy trains on (mjlab
-    `rs_dog.xml`, joints `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`). `rs_dog/dog/` = **older
-    version** of the dog model (see its README), kept because it is the only one with the
-    arm: `build_dog.py` generates `dog.xml`, `dog_with_arm.xml` and `meshes/` from
-    `hardware/Full_dog.stl` (edit the script, not the XML; restore the STL with
-    `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding); `view_dog_arm.py`
-    opens dog + arm. `view_full_build.py` = the
-    full build (servo mount, second battery, tray, CAN case) parked on the stand with physics
-    at the measured 6.0 kg; `out.png` argument = settle, report and render.
+Top level: `hardware/` (physical build), `software/` (everything that runs or simulates),
+`modules/` (add-on modules), `docs/` (notes).
+
+- `hardware/`: see `hardware/README.md`.
   - `parts/`: 3D-printed parts, one folder each (script, STL, slicer .3mf together; edit the
     script, not the STL). `body_frame/` (`body-n.stl`: two end plates + two Ø25 mm tubes),
     `canhub_case/` (snap base + lid), `torso_servo_mount/`, `undertray/` (zip-tie cable tray
     under the tubes for the CAN hub case; `view_undertray.py` shows it on the sim dog),
     `oak_mount/` (OAK-D Lite on the servo mount saddle, camera 20 deg up; `.3mf` = Bambu
     Studio project), `stand/` (parking stand: 2 towers + 2 floor bars; `view_stand.py`).
-  - `electronics/`: wiring diagram link and notes.
-- `control/camera/`: `oak_depth_stream.py` (live colour + depth + distance web page, port
-  8090, runs on the Jetson) and `OAK.md` (setup, udev rule, SSD install).
+  - `electronics/`: wiring diagram link and notes. `BOM.md`: parts list (empty so far).
+- `software/`
+  - `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
+    `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
+  - `control/policy/`: walking policies (ONNX + `rs_dog_policy.json` observation/action
+    contract + sim and hardware results), one folder per round.
+  - `control/deploy/`: Python deploy scripts (read-only check, stand, air/floor walk, `--sim`),
+    phone launcher and Jetson install scripts.
+  - `control/imu/imu_watch.py`: live BNO055 readout on the Jetson (I²C, stdlib only), in the
+    policy's terms (projected gravity, angular velocity).
+  - `control/camera/`: `oak_depth_stream.py` (live colour + depth + distance web page, port
+    8090, runs on the Jetson) and `OAK.md` (setup, udev rule, SSD install).
+  - `app/`: phone remote web pages (`web/index.html`, `web/launcher.html`, served by
+    `control/deploy/web_remote.py` and `launcher.py`); see `app/App.md`.
+  - `sim/models/`: simulation models. `rs_dog/` = the model the walking policy trains on
+    (mjlab `rs_dog.xml`, joints `{FL,FR,RL,RR}_{hip,thigh,calf}_joint`). `rs_dog/dog/` =
+    **older version** of the dog model (see its README), kept because it is the only one
+    with the arm: `build_dog.py` generates `dog.xml`, `dog_with_arm.xml` and `meshes/` from
+    `hardware/Full_dog.stl` (edit the script, not the XML; restore the STL with
+    `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding); `view_dog_arm.py`
+    opens dog + arm. `view_full_build.py` = the full build (servo mount, second battery,
+    tray, CAN case) parked on the stand with physics at the measured 6.0 kg; `out.png`
+    argument = settle, report and render.
+  - `sim/training/`: the mjlab additions used to train the walking policies (dog model,
+    tasks, reward recipes, export/eval scripts), round 19's checkpoint, setup and training
+    commands.
+  - `infra/`: placeholder so far.
 - `modules/`: add-on modules. `ro-arm/` = RoArm-M2 MuJoCo model, URDF, `view.py`;
   `servo_keyboard_control.py` drives a serial servo from the keyboard.
-- `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
-  `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
-- `control/policy/round1/`: walking policy ONNX + `rs_dog_policy.json` (observation/action
-  contract) + sim and hardware results.
-- `control/deploy/`: Python deploy scripts (read-only check, stand, air/floor walk, `--sim`).
-- `app/`: phone remote web page (`app/web/index.html`, served by
-  `control/deploy/web_remote.py` via the walk script's `--web`); see `app/App.md`.
-- `control/imu/imu_watch.py`: live BNO055 readout on the Jetson (I²C, stdlib only), in the
-  policy's terms (projected gravity, angular velocity).
-- `sim/training/`: the mjlab additions used to train the walking policies (dog model, tasks,
-  reward recipes, export/eval scripts), round 19's checkpoint, setup and training commands.
 - `docs/notes/`: learning notes (RS00 motor to leg, single-actuator worked example).
-- `infra/`: placeholder so far.
 
 ## Conventions
 - Python: use the project venv `.venv/` (`.venv/bin/python ...`); it has mujoco, scipy and
@@ -70,14 +76,14 @@ construction tasks (see README.md).
 Keep this section up to date at the end of each working session.
 
 As of 2026-12-20:
-- Walking: round 19 (`control/policy/round19_go2_recipe/`), Unitree's Go2 reward recipe on
+- Walking: round 19 (`software/control/policy/round19_go2_recipe/`), Unitree's Go2 reward recipe on
   the 6 kg full build with a 13 N·m cap, is the chosen policy (sim only so far).
 - OAK-D Lite: works on the Jetson. Live colour + depth + distance page on port 8090
-  (`control/camera/`). Camera mount `hardware/parts/oak_mount/oak_mount.stl` designed and sliced,
+  (`software/control/camera/`). Camera mount `hardware/parts/oak_mount/oak_mount.stl` designed and sliced,
   not printed yet; check USB-C up vs down before printing (the mount assumes USB-C up).
 - Jetson: install new software on the 1 TB SSD (`/mnt/ssd`), not the SD card.
 - Real-robot gap: the deploy script still feeds the policy a fake level IMU; the BNO055
-  (`control/imu/imu_watch.py`) has to be wired in before round 19 runs on the robot.
+  (`software/control/imu/imu_watch.py`) has to be wired in before round 19 runs on the robot.
 - Next for vision: 3D mapping (RTAB-Map first, Isaac ROS cuVSLAM + nvblox later).
 
 As of 2026-12-11:
@@ -90,7 +96,7 @@ As of 2026-12-11:
   Round 2c and round 1 both stand up, walk, turn and stop there; `onnxruntime` added to `.venv`.
 - Phone app pre-flight: `--web` starts in a `check` phase (motors, joint angles, battery,
   temperature, loop time, policy); APPROVE on the phone replaces the terminal "yes".
-  `control/deploy/robot_check.sh` = CAN up + scan + start it. Tested in sim only.
+  `software/control/deploy/robot_check.sh` = CAN up + scan + start it. Tested in sim only.
 - Phone launcher: `install_jetson.sh` (udev CAN rule + `rubicon-launcher` systemd service,
   port 8080) lets the phone pick a policy and START/STOP the robot program (port 8081).
   Logs go to `logs/` (git-ignored). Tested in sim on the Mac; not yet installed on the Jetson.
@@ -104,10 +110,10 @@ As of 2026-12-07:
 - Hardware: all 12 RS00s answer over a 5-channel gs_usb SocketCAN adapter; currently all on
   one channel through a hub (≈ 13 ms per 50 Hz step). Supply: 10S pack, ≈ 40 V.
   Onboard computer: Jetson Orin Nano. BNO055 over I²C (the board has no UART mode pins).
-  See `control/motors/CAN.md`.
-- Walking: round 1 policy (`control/policy/round1/`) stands and steps on the real robot
+  See `software/control/motors/CAN.md`.
+- Walking: round 1 policy (`software/control/policy/round1/`) stands and steps on the real robot
   (shuffling gait, feet lift ≈ 1 cm, no IMU yet). Floor torques match the sim closely.
-- Round 2c (`control/policy/round2c_higher_foot/`): 3–5 cm steps, trained with the 10 N·m
+- Round 2c (`software/control/policy/round2c_higher_foot/`): 3–5 cm steps, trained with the 10 N·m
   cap, 3-step observation history now supported by the deploy code; simulated, not yet run
   on the robot. Its legs swing in under the body, so it cannot walk off the parking stand.
 - Next for walking: air test of round 2c, IMU in the loop, motor model re-measured at 40 V.
