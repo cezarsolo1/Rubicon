@@ -9,7 +9,7 @@ construction tasks (see README.md).
 - Sim: MuJoCo. Visualisation/recording: Foxglove (MCAP).
 - Development is native (no containers). Fleet management later with balenaCloud (containers).
 - Hardware: 12 × RobStride 00 motors over CAN (3 per leg: abduct, hip, knee), Bosch BNO055 IMU,
-  Jetson Orin Nano 8 GB onboard (JetPack 6), Luxonis OAK-D Lite stereo camera under the front of the torso
+  Jetson Orin Nano 8 GB onboard (JetPack 6), Luxonis OAK-D Lite stereo camera on the torso servo mount, tilted 20 deg up
   (cameras `oak_rgb`, `oak_left`, `oak_right` in sim), wrist camera on the arm (`arm_wrist_cam`,
   model not chosen yet), RoArm-M2-S arm (ESP32, serial JSON).
 - Walking: RL PPO policy, ONNX, 50 Hz, MIT (impedance) mode, trained **without** the arm.
@@ -30,6 +30,11 @@ construction tasks (see README.md).
   Ø25 mm tubes; CAN hub snap case base + lid; `torso_servo_mount.stl`).
 - `hardware/mount/`: `build_undertray.py` generates `undertray.stl`, a zip-tie cable tray
   under the body tubes for the CAN hub case and cable hub (edit the script, not the STL).
+- `hardware/mount/build_oak_mount.py`: generates `oak_mount.stl`, the zip-tie OAK-D Lite
+  mount on the torso servo mount's saddle (camera 20 deg up); `oak_mount_A1mini_PLA.3mf` =
+  Bambu Studio project.
+- `control/camera/`: `oak_depth_stream.py` (live colour + depth + distance web page, port
+  8090, runs on the Jetson) and `OAK.md` (setup, udev rule, SSD install).
 - `hardware/stand/`: `build_stand.py` generates the parking stand (2 towers cradling the tubes,
   2 floor bars, zip ties); `view_stand.py` / `hardware/mount/view_undertray.py` show them on
   the sim dog.
@@ -60,6 +65,15 @@ construction tasks (see README.md).
 
 ## Current status and next steps
 Keep this section up to date at the end of each working session.
+
+As of 2026-12-20:
+- Walking: round 19 (`control/policy/round19_go2_recipe/`), Unitree's Go2 reward recipe on
+  the 6 kg full build with a 13 N·m cap, is the chosen policy (sim only so far).
+- OAK-D Lite: works on the Jetson. Live colour + depth + distance page on port 8090
+  (`control/camera/`). Camera mount `hardware/mount/oak_mount.stl` designed and sliced,
+  not printed yet; check USB-C up vs down before printing (the mount assumes USB-C up).
+- Jetson: install new software on the 1 TB SSD (`/mnt/ssd`), not the SD card.
+- Next for vision: 3D mapping (RTAB-Map first, Isaac ROS cuVSLAM + nvblox later).
 
 As of 2026-12-11:
 - Phone remote: `deploy_rs_dog_air_walk.py --web` serves a page on port 8080 (STAND/WALK/SIT,
