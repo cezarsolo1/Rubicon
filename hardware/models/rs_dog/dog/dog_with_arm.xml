@@ -15,7 +15,7 @@
   </visual>
 
   <asset>
-    <model name="roarm" file="../../ro-arm/ro-arm.xml"/>
+    <model name="roarm" file="../../../../modules/ro-arm/ro-arm.xml"/>
     <mesh name="BL_hip" file="BL_hip.stl"/>
     <mesh name="BL_shin" file="BL_shin.stl"/>
     <mesh name="BL_thigh" file="BL_thigh.stl"/>

@@ -25,7 +25,7 @@ construction tasks (see README.md).
     arm: `build_dog.py` generates `dog.xml`, `dog_with_arm.xml` and `meshes/` from
     `hardware/Full_dog.stl` (edit the script, not the XML; restore the STL with
     `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding); `view_dog_arm.py`
-    opens dog + arm. `ro-arm/` = RoArm-M2 model, URDF, `view.py`. `view_full_build.py` = the
+    opens dog + arm. `view_full_build.py` = the
     full build (servo mount, second battery, tray, CAN case) parked on the stand with physics
     at the measured 6.0 kg; `out.png` argument = settle, report and render.
   - `parts/`: 3D-printed parts, one folder each (script, STL, slicer .3mf together; edit the
@@ -37,6 +37,8 @@ construction tasks (see README.md).
   - `electronics/`: wiring diagram link and notes.
 - `control/camera/`: `oak_depth_stream.py` (live colour + depth + distance web page, port
   8090, runs on the Jetson) and `OAK.md` (setup, udev rule, SSD install).
+- `modules/`: add-on modules. `ro-arm/` = RoArm-M2 MuJoCo model, URDF, `view.py`;
+  `servo_keyboard_control.py` drives a serial servo from the keyboard.
 - `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
   `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
 - `control/policy/round1/`: walking policy ONNX + `rs_dog_policy.json` (observation/action

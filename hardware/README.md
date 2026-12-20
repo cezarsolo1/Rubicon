@@ -7,7 +7,7 @@ Run every script from the repo root with the project venv, e.g.
 - `rs_dog/`: the dog model the walking policy is trained on (mjlab `rs_dog.xml`).
   - `dog/`: **older version** of the dog model, with the arm variant `dog_with_arm.xml`
     (see its README).
-- `ro-arm/`: RoArm-M2-S model and URDF; `view.py` opens it.
+- The RoArm-M2-S arm model is in `modules/ro-arm/` at the repo root.
 - `view_full_build.py`: the full 6.0 kg build parked on the stand, with physics.
 
 ## parts/ — 3D-printed parts

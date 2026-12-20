@@ -1,6 +1,6 @@
 """Open the RoArm-M2 model in the MuJoCo viewer, starting at the home pose.
 
-Usage: .venv/bin/python hardware/ro-arm/view.py
+Usage: .venv/bin/python modules/ro-arm/view.py
 """
 from pathlib import Path
 

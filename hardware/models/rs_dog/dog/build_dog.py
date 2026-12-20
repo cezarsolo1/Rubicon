@@ -236,7 +236,7 @@ def main():
 
     def model_xml(name, with_arm):
         meshes = "\n".join(f'    <mesh name="{n}" file="{n}.stl"/>' for n in sorted(groups))
-        arm_asset = '    <model name="roarm" file="../../ro-arm/ro-arm.xml"/>\n' if with_arm else ""
+        arm_asset = '    <model name="roarm" file="../../../../modules/ro-arm/ro-arm.xml"/>\n' if with_arm else ""
         arm_body = (f'      <frame name="arm_mount" pos="{m(mount)}" euler="0 0 1.5708">\n'
                     f'        <attach model="roarm" body="base_link" prefix="arm_"/>\n'
                     f'      </frame>\n') if with_arm else ""
