@@ -1,5 +1,7 @@
 # App
 
+Phone pages for driving the robot, served by the robot itself over Wi-Fi.
+
 ## Phone remote (prototype, 2026-12-11)
 
 A web page served by the robot itself: no app store, no cloud, nothing to install.
