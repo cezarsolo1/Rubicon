@@ -15,7 +15,7 @@ One folder per part. Where there is a `build_*.py`, edit it and rerun; don't edi
 - `oak_mount/`: OAK-D Lite camera mount; `.3mf` = Bambu Studio project.
 - `stand/`: parking stand (2 towers + 2 floor bars).
 - `star_bar_cradle/`: half-round cradle for a Ø37 mm bar on a servo star horn, two zip ties
-  In line with the star, or `_sideways` = star disc upright below the bar, screws reachable with the bar on.
+  In line with the star, or `_sideways` = star disc upright beside the bar, screws reachable with the bar on.
   (`star_hub_bar_enclosure.stl` = the earlier closed-tube Ø25 version it takes the star from).
 
 ## electronics/
