@@ -3,6 +3,8 @@ Generates (this folder), from torso_servo_mount.stl:
 - torso_servo_mount_supported.stl
 - pivot_pin.stl: 12 mm threaded pin, printed lying on its flat (layers along the pin)
 - pivot_nut.stl: print two
+- pivot_m6_adapter.stl: instead of the pin and nuts, a sleeve and two wide washers for an
+  M6 x 40 button-head bolt, 1 large washer, 1 nut and 1 lock nut
 - print_plate_all.stl: these plus star_bar_yoke.stl, laid out on a 180 mm bed
 
 The original mount is kept and gets:
@@ -179,6 +181,15 @@ assert len(pin.decompose()) == 1 and len(nut.decompose()) == 1
 save_stl(pin_flat, OUT / "pivot_pin.stl")
 save_stl(nut, OUT / "pivot_nut.stl")
 print("pin length", round(HEAD_T + shoulder + grip, 1), "mm")
+
+# --- Adapter for a metal M6 bolt ---
+# From the bar outwards: bolt head, sleeve flange, yoke turning on the sleeve, M6 washer,
+# nut, wide washer, post, wide washer, lock nut.
+m6 = CrossSection.circle(6.4 / 2, 64)
+sleeve = (CrossSection.circle(18 / 2, 96) - m6).extrude(1.0)
+sleeve += (CrossSection.circle(12.1 / 2, 96) - m6).extrude(1.0 + YOKE_T + 0.2)
+wide = (CrossSection.circle(NUT_AF / 2, 96) - m6).extrude(2.5)
+save_stl(sleeve + wide.translate((26, 0, 0)) + wide.translate((58, 0, 0)), OUT / "pivot_m6_adapter.stl")
 
 # --- Everything on one plate ---
 def at(m: Manifold, x, y) -> Manifold:

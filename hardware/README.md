@@ -14,6 +14,7 @@ One folder per part. Where there is a `build_*.py`, edit it and rerun; don't edi
   a post that holds the far end of its shaft through `star_bar_yoke` (printed `pivot_pin` + 2 ×
   `pivot_nut`), and two feet
   strapped on the front hip-roll motors. `print_plate_all.stl` = all of these on one 180 mm bed.
+  `pivot_m6_adapter.stl` = use an M6 x 40 bolt instead of the printed pin.
 - `undertray/`: zip-tie cable tray under the tubes for the CAN hub case.
 - `oak_mount/`: OAK-D Lite camera mount; `.3mf` = Bambu Studio project.
 - `stand/`: parking stand (2 towers + 2 floor bars).
