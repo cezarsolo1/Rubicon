@@ -1,10 +1,10 @@
 """Half-round cradle for a 37 mm bar on a servo star horn, bar held by two zip ties.
 Generates two versions (this folder):
 - star_bar_cradle.stl: bar in line with the star disc, open side up.
-- star_bar_cradle_sideways.stl: the star disc stands upright beside the bar at bar height,
-  its axis parallel to the bar, far enough out that the screws stay reachable with the bar
-  fitted. Both cradle ends are open. Own coordinates: x from the star to the bar, y along
-  the bar (servo on the flat -y side, screws from +y), z = 0 the underside.
+- star_bar_cradle_sideways.stl: the same, but the star disc is rolled 90 deg about the bar:
+  it stands upright past the end of the bar, screws going in across the bar. The bar stops
+  at the end wall, so it never covers them. x along the bar from the star, y along the
+  servo axis (servo on the flat -y side, screws from +y), z = 0 the underside.
 
 The servo star end is taken unchanged from star_hub_bar_enclosure.stl, the
 earlier version with a closed tube for a 25 mm bar. Coordinates are that file's, mm:
@@ -38,8 +38,8 @@ END_T = 4.0  # end wall the bar butts against
 TIE_W, TIE_DEPTH = 6.0, 1.5  # grooves, for ties up to 4.8 mm wide
 TIE_XS = (15.0, 55.0)  # groove centres along the cradle
 DISC_X1, DISC_R, DISC_T = 17.5, 21.0, 6.0  # star disc: kept up to DISC_X1, radius, thickness
-SIDE_GAP = 28.0  # sideways: star centre to the cradle's rim, room for the screwdriver
-FLARE_X, FLARE = 24.0, 11.0  # sideways: neck widens at 45 deg from here, by this much
+WALL_X = 34.0  # sideways: star centre to the end wall, room for the screwdriver
+FLARE_X, FLARE = 24.0, 10.0  # sideways: neck widens at 45 deg from here, by this much
 SEG = 256
 
 R_IN = (BAR_D + CLEARANCE) / 2
@@ -109,7 +109,7 @@ EPS = 0.01  # overlap so the halves fuse
 finish(star + cradle(STAR_X1 - EPS, X1, X0), "star_bar_cradle.stl")
 
 # sideways: disc upright (its y -> -z, thickness z -> y) resting on z = 0
-axis_x = SIDE_GAP + R_OUT
+bar_x = WALL_X + END_T
 half_t = DISC_T / 2
 half_h = np.sqrt(DISC_R**2 - DISC_X1**2)  # disc half height where the neck starts
 disc_up = original.trim_by_plane((-1, 0, 0), -DISC_X1).transform(
@@ -118,19 +118,18 @@ disc_up = original.trim_by_plane((-1, 0, 0), -DISC_X1).transform(
 nx = DISC_X1 - EPS
 low = DISC_R - half_h
 side = CrossSection(
-  [[(nx, low), (nx + low, 0), (axis_x, 0), (axis_x, AXIS_Z), (SIDE_GAP, AXIS_Z), (nx, DISC_R + half_h)]]
+  [[(nx, low), (nx + low, 0), (bar_x, 0), (bar_x, AXIS_Z), (WALL_X, AXIS_Z), (nx, DISC_R + half_h)]]
 )  # (x, z)
 top = CrossSection(
   [[
     (nx, -half_t),
-    (axis_x, -half_t),
-    (axis_x, half_t + FLARE),
+    (bar_x, -half_t),
+    (bar_x, half_t + FLARE),
     (FLARE_X + FLARE, half_t + FLARE),
     (FLARE_X, half_t),
     (nx, half_t),
   ]]
 )  # (x, y)
 neck = side.extrude(200).rotate((90, 0, 0)).translate((0, 100, 0)) ^ top.extrude(200)
-bore = along_x(disc(R_IN), -LENGTH, LENGTH).rotate((0, 0, 90)).translate((axis_x, 0, 0))
-sideways = cradle(-LENGTH / 2, LENGTH / 2, -LENGTH / 2 - 1).rotate((0, 0, 90))
-finish(disc_up + (neck - bore) + sideways.translate((axis_x, 0, 0)), "star_bar_cradle_sideways.stl")
+sideways = cradle(WALL_X, bar_x + LENGTH, bar_x)
+finish(disc_up + neck + sideways, "star_bar_cradle_sideways.stl")
