@@ -28,7 +28,7 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
     under the tubes for the CAN hub case; `view_undertray.py` shows it on the sim dog),
     `oak_mount/` (OAK-D Lite on the servo mount saddle, camera 20 deg up; `.3mf` = Bambu
     Studio project), `stand/` (parking stand: 2 towers + 2 floor bars; `view_stand.py`).
-    `star_bar_cradle/` (servo star horn to a zip-tied Ø37 mm bar).
+    `star_bar_cradle/` (servo star horn to a Ø37 mm bar: bolted clamp, or zip-tied cradle).
   - `electronics/`: wiring diagram link and notes. `BOM.md`: parts list (empty so far).
 - `software/`
   - `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map

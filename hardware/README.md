@@ -14,9 +14,10 @@ One folder per part. Where there is a `build_*.py`, edit it and rerun; don't edi
 - `undertray/`: zip-tie cable tray under the tubes for the CAN hub case.
 - `oak_mount/`: OAK-D Lite camera mount; `.3mf` = Bambu Studio project.
 - `stand/`: parking stand (2 towers + 2 floor bars).
-- `star_bar_cradle/`: half-round cradle for a Ø37 mm bar on a servo star horn, two zip ties
-  In line with the star, or `_sideways` = star disc upright beside the bar, which slides through.
-  (`star_hub_bar_enclosure.stl` = the earlier closed-tube Ø25 version it takes the star from).
+- `star_bar_cradle/`: holds a Ø37 mm bar on a servo star horn. `star_bar_clamp_base` + `_cap`:
+  bolted clamp (4 × M4 x 20 + nuts) for the servo in `torso_servo_mount`, the bar slides past
+  the star. `star_bar_cradle.stl`: open half-round cradle in line with the star, zip ties.
+  (`star_hub_bar_enclosure.stl` = the earlier closed-tube Ø25 version the star comes from).
 
 ## electronics/
 - [Wiring and power](electronics/README.md)
