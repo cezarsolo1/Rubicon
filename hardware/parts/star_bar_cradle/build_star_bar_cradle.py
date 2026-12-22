@@ -1,9 +1,10 @@
 """Half-round cradle for a 37 mm bar on a servo star horn, bar held by two zip ties.
 Generates two versions (this folder):
 - star_bar_cradle.stl: bar in line with the star disc, open side up.
-- star_bar_cradle_sideways.stl: bar flat but turned 90 deg (along y, a T with the star),
-  centred on the star, open side up and both ends open so the bar can pass through. An arm
-  sloping up from the star (ARM_ANGLE) carries it above the servo.
+- star_bar_cradle_sideways.stl: the star disc stands upright below the cradle, parallel to
+  the bar, so its screws go in horizontally under the bar and stay reachable with the bar
+  fitted. Both cradle ends are open. Own coordinates: star centre at the origin, x along
+  the servo axis (servo side x < 0), y along the bar, z up.
 
 The servo star end is taken unchanged from star_hub_bar_enclosure.stl, the
 earlier version with a closed tube for a 25 mm bar. Coordinates are that file's, mm:
@@ -11,8 +12,9 @@ star centre at the origin, x along the bar, z = 0 the flat underside.
 
 The cradle covers only the lower half of the bar, so the bar drops in from above. Each
 tie goes all the way round, in a groove under the cradle and over the bare top of the bar.
-The underside has 45 deg flanks down to a flat foot. Print star-down: the
-in-line version needs no supports, the sideways one needs them under the raised cradle.
+The underside has 45 deg flanks down to a flat foot. The
+in-line version prints star-down without supports; the sideways one prints upside down on
+the cradle rims, with supports inside the half circle.
 
 .venv/bin/python hardware/parts/star_bar_cradle/build_star_bar_cradle.py [OUT_DIR]
 """
@@ -36,9 +38,9 @@ STAR_X1 = 23.0  # the original part is kept up to here
 END_T = 4.0  # end wall the bar butts against
 TIE_W, TIE_DEPTH = 6.0, 1.5  # grooves, for ties up to 4.8 mm wide
 TIE_XS = (15.0, 55.0)  # groove centres along the cradle
-ARM_ANGLE = 45.0  # slope of the arm to the sideways cradle, from horizontal
-ARM_W = 24.0
-DISC_X1, DISC_R, DISC_T = 17.5, 21.0, 6.0  # star disc: kept up to DISC_X1, radius, thickness
+NECK_W = 24.0  # neck between the star disc and the sideways cradle
+DISC_X1, DISC_T = 17.5, 6.0  # star disc: kept up to DISC_X1, thickness
+FLARE_Z = 24.0  # neck stays flat up to here, so a 10 mm screwdriver reaches the top slot
 SEG = 256
 
 R_IN = (BAR_D + CLEARANCE) / 2
@@ -107,25 +109,23 @@ def finish(part, name):
 EPS = 0.01  # overlap so the halves fuse
 finish(star + cradle(STAR_X1 - EPS, X1, X0), "star_bar_cradle.stl")
 
-# sideways: the arm's underside runs from the disc's edge to the near edge of the foot
-axis_x = STAR_X1 + R_OUT
-slope = np.tan(np.radians(ARM_ANGLE))
-rise = (axis_x - foot - DISC_R) * slope
-top_x = axis_x - foot
-arm = CrossSection(
+# sideways: disc turned upright (its x -> z, thickness z -> x), the neck widening at 45 deg
+# away from the servo until it is as wide as the cradle's foot
+base_z = FLARE_Z + 2 * foot - DISC_T
+disc_up = original.trim_by_plane((-1, 0, 0), -DISC_X1).transform(
+  [[0, 0, 1, 0], [0, -1, 0, 0], [1, 0, 0, 0]]
+)
+neck = CrossSection(
   [[
-    (DISC_X1 - EPS, 0),
-    (DISC_R, 0),
-    (axis_x - foot, rise),
-    (axis_x, rise),
-    (axis_x, rise + WALL),
-    (top_x, DISC_T + (top_x - DISC_X1) * slope),
-    (DISC_X1 - EPS, DISC_T),
+    (0, DISC_X1 - EPS),
+    (DISC_T, DISC_X1 - EPS),
+    (DISC_T, FLARE_Z),
+    (2 * foot, base_z),
+    (2 * foot, base_z + EPS),
+    (0, base_z + EPS),
   ]]
 )  # (x, z)
-arm = arm.extrude(ARM_W).rotate((90, 0, 0)).translate((0, ARM_W / 2, 0))
-bore = along_x(disc(R_IN), -LENGTH, LENGTH).rotate((0, 0, 90)).translate((axis_x, 0, rise))
+neck = neck.extrude(NECK_W).rotate((90, 0, 0)).translate((0, NECK_W / 2, 0))
 sideways = cradle(-LENGTH / 2, LENGTH / 2, -LENGTH / 2 - 1).rotate((0, 0, 90))
-disc_only = original.trim_by_plane((-1, 0, 0), -DISC_X1)
-finish(disc_only + (arm - bore) + sideways.translate((axis_x, 0, rise)), "star_bar_cradle_sideways.stl")
-print("cradle raised", round(rise, 1), "mm, bar axis at z =", round(rise + AXIS_Z, 1))
+finish(disc_up + neck + sideways.translate((foot, 0, base_z)), "star_bar_cradle_sideways.stl")
+print("bar axis", round(base_z + AXIS_Z, 1), "mm above the star centre")
