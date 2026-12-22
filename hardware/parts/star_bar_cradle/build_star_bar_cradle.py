@@ -1,5 +1,8 @@
 """Half-round cradle for a 37 mm bar on a servo star horn, bar held by two zip ties.
-Generates star_bar_cradle.stl (this folder).
+Generates two versions (this folder):
+- star_bar_cradle.stl: bar in line with the star disc, open side up.
+- star_bar_cradle_upright.stl: bar at 90 deg to the disc (along +z), closed back against
+  the star, open side facing away from it.
 
 The servo star end (x < 23) is taken unchanged from star_hub_bar_enclosure.stl, the
 earlier version with a closed tube for a 25 mm bar. Coordinates are that file's, mm:
@@ -7,7 +10,8 @@ star centre at the origin, x along the bar, z = 0 the flat underside.
 
 The cradle covers only the lower half of the bar, so the bar drops in from above. Each
 tie goes all the way round, in a groove under the cradle and over the bare top of the bar.
-The underside has 45 deg flanks down to a flat foot, so it prints flat without supports.
+The underside has 45 deg flanks down to a flat foot. Both versions print star-down without
+supports.
 
 .venv/bin/python hardware/parts/star_bar_cradle/build_star_bar_cradle.py [OUT_DIR]
 """
@@ -31,6 +35,8 @@ STAR_X1 = 23.0  # the original part is kept up to here
 END_T = 4.0  # end wall the bar butts against
 TIE_W, TIE_DEPTH = 6.0, 1.5  # grooves, for ties up to 4.8 mm wide
 TIE_XS = (15.0, 55.0)  # groove centres along the cradle
+TIE_XS_UPRIGHT = (24.0, 56.0)  # the lower tie has to pass above the star's plate
+PLATE_W, PLATE_H = 24.0, 17.8  # the star's upright plate
 SEG = 256
 
 R_IN = (BAR_D + CLEARANCE) / 2
@@ -76,12 +82,31 @@ outer = CrossSection.batch_hull(
 )
 
 star = load_stl(HERE / "star_hub_bar_enclosure.stl").trim_by_plane((-1, 0, 0), -STAR_X1)
-part = star + along_x(outer, STAR_X1 - 0.01, X1) - along_x(disc(R_IN), X0, X1 + 1)
 band = CrossSection.square((200, 200), True) - disc(R_OUT - TIE_DEPTH)
-for x in TIE_XS:
-  part -= along_x(band, X0 + x - TIE_W / 2, X0 + x + TIE_W / 2)
 
-assert len(part.decompose()) == 1
-save_stl(part, OUT / "star_bar_cradle.stl")
-lo, hi = np.array(part.bounding_box()).reshape(2, 3)
-print("size", (hi - lo).round(1), "mm, volume", round(part.volume() / 1000, 1), "cm3")
+
+def cradle(tie_xs) -> Manifold:
+  """In line with the star: end wall from STAR_X1, bar from X0 to X1."""
+  c = along_x(outer, STAR_X1, X1) - along_x(disc(R_IN), X0, X1 + 1)
+  for x in tie_xs:
+    c -= along_x(band, X0 + x - TIE_W / 2, X0 + x + TIE_W / 2)
+  return c
+
+
+def finish(part, name):
+  assert len(part.decompose()) == 1
+  save_stl(part, OUT / name)
+  lo, hi = np.array(part.bounding_box()).reshape(2, 3)
+  print(name, (hi - lo).round(1), "mm,", round(part.volume() / 1000, 1), "cm3")
+
+
+EPS = 0.01  # overlap so the halves fuse
+finish(star + cradle(TIE_XS).translate((-EPS, 0, 0)), "star_bar_cradle.stl")
+
+# bar axis x -> z, foot z -> x (against the plate), y flipped to keep it a rotation
+upright = cradle(TIE_XS_UPRIGHT).transform(
+  [[0, 0, 1, STAR_X1 - EPS], [0, -1, 0, 0], [1, 0, 0, -STAR_X1]]
+)
+# fill the gap between the plate and the 45 deg flanks
+fill = Manifold.cube((3, PLATE_W, PLATE_H)).translate((STAR_X1 - EPS, -PLATE_W / 2, 0))
+finish(star + upright + fill, "star_bar_cradle_upright.stl")
