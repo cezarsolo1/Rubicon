@@ -1,5 +1,9 @@
 """Torso servo mount with a second support for the servo shaft.
-Generates torso_servo_mount_supported.stl (this folder) from torso_servo_mount.stl.
+Generates (this folder), from torso_servo_mount.stl:
+- torso_servo_mount_supported.stl
+- pivot_pin.stl: 12 mm threaded pin, printed lying on its flat (layers along the pin)
+- pivot_nut.stl: print two
+- print_plate_all.stl: these plus star_bar_yoke.stl, laid out on a 180 mm bed
 
 The original mount is kept and gets:
 - a shelf under the part of the servo that sticks out of its holder;
@@ -8,10 +12,10 @@ The original mount is kept and gets:
   (their housings are fixed to the body) on a 1 mm rubber pad. Each foot has two tunnels for
   zip ties round the motor.
 
-The post holds an M6
-bolt in line with the servo shaft, on the far side of the bar, for the pivot arm of
-star_bar_cradle/star_bar_yoke.stl. The opening in the post is larger than the bolt, so the
-bolt is lined up with the real shaft and then clamped between two large washers.
+The post holds the
+pin in line with the servo shaft, on the far side of the bar, for the pivot arm of
+star_bar_cradle/star_bar_yoke.stl. The opening in the post is larger than the pin, so the
+pin is lined up with the real shaft and then clamped between the two nuts.
 
 Coordinates are torso_servo_mount.stl's, mm: x right, y forward, z up. The servo's size is not
 in the project: SHAFT_Y, SHAFT_Z and STAR_X are estimates from the holder's opening. Measure
@@ -25,7 +29,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from manifold3d import CrossSection, Manifold, Mesh
+from manifold3d import CrossSection, Manifold, Mesh, OpType
 
 HERE = Path(__file__).parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE
@@ -35,11 +39,15 @@ SHAFT_Y = 139.0  # 21 mm behind the front of the holder
 SHAFT_Z = 62.0  # middle of the holder's opening
 STAR_X = -23.0  # servo horn's face, where the star sits: 28 mm out of the holder
 YOKE_W = 59.0  # star's servo face to the pivot arm's outer face (star_bar_yoke)
-BOLT_GAP = 9.5  # yoke to post: washer, nut, washer
+PIN_GAP = 9.5  # yoke to post: inner nut and play
 POST_T = 9.0
-POST_R = 17.0
-ADJUST_Y, ADJUST_Z = 8.0, 3.0  # bolt adjustment, +/-
-BOLT_D = 6.5
+POST_R = 20.0
+ADJUST_Y, ADJUST_Z = 6.0, 3.0  # pin adjustment, +/-
+PIN_D, PIN_ROOT, PITCH = 12.0, 9.4, 3.0
+PIN_FLAT = 4.6  # flat this far below the pin's axis, to print it lying down
+HEAD_D, HEAD_T = 20.0, 3.5  # head between the yoke and the bar (5 mm there)
+YOKE_T = 6.0  # thickness of the yoke's pivot arm
+NUT_AF, NUT_T, THREAD_PLAY = 30.0, 8.0, 0.35  # across flats, thickness, radial play
 SADDLE_X1, SADDLE_Y0, SADDLE_Y1, SADDLE_TOP = 42.6, 55.0, 95.0, 42.7
 ROOT_Z = 14.0  # above the saddle's zip-tie slots
 CLEAR_Z = 35.0  # the dog's body is below this in front of the saddle
@@ -52,10 +60,11 @@ FOOT_TIE_Z, TIE_H, TIE_W = 32.3, 2.6, 6.0  # tunnel bottom, height, width (ties 
 HOLDER_X0, HOLDER_X1, HOLDER_Z0 = -81.0, -51.0, 37.7  # holder walls, slab underside
 SHELF_X1, SHELF_TOP = -31.0, 46.7  # shelf: to just behind the servo's face, level with the box floor
 SHELF_Y0, SHELF_Y1 = 98.0, 156.3  # starts in front of the camera mount's lip
-RIGHT_FOOT_TOP = 41.0  # clear of the pivot bolt's washer
+RIGHT_FOOT_TOP = 41.0  # clear of the pivot nut
 CAMERA_Y1 = 99.0  # nothing above the saddle behind this: the camera mount sits there
 
-x0 = STAR_X + YOKE_W + BOLT_GAP
+EPS = 0.01
+x0 = STAR_X + YOKE_W + PIN_GAP
 x1 = x0 + POST_T
 
 
@@ -93,7 +102,7 @@ arm = CrossSection([[
   (SHAFT_Y - 8, SHAFT_Z + POST_R - 2), (CAMERA_Y1, SADDLE_TOP + 4), (CAMERA_Y1, SADDLE_TOP),
   (SADDLE_Y1 - 0.01, SADDLE_TOP)]])
 hole = CrossSection.batch_hull([
-  CrossSection.circle(BOLT_D / 2 + ADJUST_Z, 64).translate((SHAFT_Y + s * (ADJUST_Y - ADJUST_Z), SHAFT_Z))
+  CrossSection.circle(PIN_D / 2 + ADJUST_Z, 64).translate((SHAFT_Y + s * (ADJUST_Y - ADJUST_Z), SHAFT_Z))
   for s in (-1, 1)])
 post = along_x(root, SADDLE_X1 - 0.5, x1) + along_x(root + arm + head - hole, x0, x1)
 
@@ -125,8 +134,8 @@ left_foot = foot(CrossSection([[
   (-out, 0), (-inn, 0), (-inn, HOLDER_Z0 + 1), (HOLDER_X0 + 1, HOLDER_Z0 + 1),
   (HOLDER_X0 + 1, HOLDER_Z0 + bevel), (HOLDER_X0, HOLDER_Z0 + bevel), (-out, HOLDER_Z0)]]), -1)
 right_foot = foot(CrossSection([[
-  (inn, 0), (out, 0), (out, RIGHT_FOOT_TOP), (x1 + 8, RIGHT_FOOT_TOP), (x1, RIGHT_FOOT_TOP + 8),
-  (x0, RIGHT_FOOT_TOP + 8), (x0, CLEAR_Z), (inn, CLEAR_Z)]]), 1)
+  (inn, 0), (out, 0), (out, RIGHT_FOOT_TOP), (x1 + 1, RIGHT_FOOT_TOP), (x1, RIGHT_FOOT_TOP + 1),
+  (x0, RIGHT_FOOT_TOP + 1), (x0, CLEAR_Z), (inn, CLEAR_Z)]]), 1)
 shelf = box((HOLDER_X1 - 1, SHELF_Y0, HOLDER_Z0), (SHELF_X1, SHELF_Y1, SHELF_TOP))
 
 assert left_foot.volume() > 5000 and right_foot.volume() > 5000
@@ -136,3 +145,55 @@ save_stl(mount, OUT / "torso_servo_mount_supported.stl")
 lo, hi = np.array(mount.bounding_box()).reshape(2, 3)
 print("size", (hi - lo).round(1), "mm,", round(mount.volume() / 1000, 1), "cm3")
 print(f"post x {x0:.1f}..{x1:.1f}; star face to post {x0 - STAR_X:.1f} mm")
+
+
+# --- Pivot pin and nut ---
+def thread(length, play=0.0) -> Manifold:
+  """One-start thread along z: a cam-shaped section twisted once per pitch."""
+  a = np.linspace(0, 2 * np.pi, 96, endpoint=False)
+  rad = PIN_ROOT / 2 + (PIN_D - PIN_ROOT) / 2 * (1 - np.abs(a / np.pi - 1)) + play
+  section = CrossSection([np.c_[rad * np.cos(a), rad * np.sin(a)]])
+  return section.extrude(length, int(length / PITCH * 48), 360 * length / PITCH)
+
+
+shoulder = YOKE_T + 0.5
+grip = PIN_GAP - 0.5 + POST_T + NUT_T + 1.5  # thread: gap, post, outer nut, a little over
+rod = CrossSection.circle(PIN_D / 2, 96)
+pin = CrossSection.circle(HEAD_D / 2, 96).extrude(HEAD_T)
+pin += rod.extrude(shoulder + EPS).translate((0, 0, HEAD_T - EPS))
+pin += thread(grip).translate((0, 0, HEAD_T + shoulder - EPS))
+tip = rod.extrude(HEAD_T + shoulder + grip - 2) + Manifold.hull(
+  rod.extrude(0.01).translate((0, 0, HEAD_T + shoulder + grip - 2.01))
+  + CrossSection.circle(PIN_ROOT / 2 - 0.8, 96).extrude(0.01).translate((0, 0, HEAD_T + shoulder + grip - 0.01)))
+pin ^= tip + CrossSection.circle(HEAD_D / 2, 96).extrude(HEAD_T)
+pin = pin.trim_by_plane((0, 1, 0), -PIN_FLAT)  # flat at y = -PIN_FLAT
+pin_flat = pin.rotate((90, 0, 0)).translate((0, 0, PIN_FLAT))  # lying on the flat
+
+a = np.radians(np.arange(30, 390, 60))
+hexagon = CrossSection([np.c_[np.cos(a), np.sin(a)] * NUT_AF / 2 / np.cos(np.pi / 6)])
+nut = hexagon.extrude(NUT_T) - thread(NUT_T + 2 * PITCH, THREAD_PLAY).translate((0, 0, -PITCH))
+for z, r0, r1 in ((-EPS, PIN_D / 2 + 1, PIN_ROOT / 2), (NUT_T - 1.8, PIN_ROOT / 2, PIN_D / 2 + 1)):
+  nut -= Manifold.cylinder(1.8 + EPS, r0, r1)  # lead-in both sides
+
+assert len(pin.decompose()) == 1 and len(nut.decompose()) == 1
+save_stl(pin_flat, OUT / "pivot_pin.stl")
+save_stl(nut, OUT / "pivot_nut.stl")
+print("pin length", round(HEAD_T + shoulder + grip, 1), "mm")
+
+# --- Everything on one plate ---
+def at(m: Manifold, x, y) -> Manifold:
+  b = m.bounding_box()
+  return m.translate((x - b[0], y - b[1], -b[2]))
+
+
+yoke = load_stl(HERE.parent / "star_bar_cradle/star_bar_yoke.stl")
+turned = nut.rotate((0, 0, 90))
+plate = [at(mount, 3, 70), at(yoke, 2, 5), at(turned, 122, 4), at(turned, 122, 37), at(pin_flat, 158, 15)]
+for i, p in enumerate(plate):
+  for q in plate[:i]:
+    assert (p ^ q).is_empty(), "parts overlap on the plate"
+whole = Manifold.batch_boolean(plate, OpType.Add)
+b = np.round(whole.bounding_box(), 1)
+assert b[0] >= 0 and b[1] >= 0 and b[3] <= 180 and b[4] <= 180, b
+save_stl(whole, OUT / "print_plate_all.stl")
+print("plate", b)

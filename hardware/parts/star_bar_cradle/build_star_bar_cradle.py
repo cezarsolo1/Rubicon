@@ -3,10 +3,10 @@ Generates (this folder):
 - star_bar_cradle.stl: bar in line with the star disc, open side up.
 - star_bar_yoke.stl: for the servo in torso_servo_mount (front left, shaft pointing to the
   dog's right). Two arms straddle the bar: the star on the servo side, a pivot disc on the
-  other side, in line with the shaft, so the shaft is held at both ends. The pivot is an M6
-  bolt through the post of torso_servo_mount_supported.stl. Both ends are open and the bar
+  other side, in line with the shaft, so the shaft is held at both ends. The pivot is the
+  printed pin (pivot_pin.stl) through the post of torso_servo_mount_supported.stl. Both ends are open and the bar
   slides between the arms. It is fitted upside down: the half circle sits on top of the bar
-  and the zip ties carry the bar. Star screws and pivot bolt go in from the bar side, before the
+  and the zip ties carry the bar. Star screws and pivot pin go in from the bar side, before the
   bar. As printed: x along the bar from the star, servo on the -y side, open side up.
 
 The servo star end is taken unchanged from star_hub_bar_enclosure.stl, the
@@ -43,12 +43,12 @@ TIE_XS = (15.0, 55.0)  # groove centres along the cradle
 DISC_X1, DISC_R, DISC_T = 17.5, 21.0, 6.0  # star disc: kept up to DISC_X1, radius, thickness
 # Yoke
 CRADLE_X = 26.0  # star centre to the cradle's end, clear of a 10 mm screwdriver
-SCREW_GAP = 5.0  # arms to the bar, room for the star's screw heads and the pivot's head
+SCREW_GAP = 5.0  # arms to the bar, room for the star's screw heads and the pin's head
 ARM_X = 21.5  # from here the arms are as thick as the bar allows
 JOINT = 26.0  # length along the cradle that is joined to the arms
 YOKE_TIE_XS = (31.0, 60.0)  # past the joint
 SHAFT_OFFSET = 2.8  # fitted, the bar axis is this far above the shaft: its tail clears the mount
-PIVOT_D, PIVOT_R = 6.3, 13.0  # M6 pivot bolt, radius of the pivot disc
+PIVOT_D, PIVOT_R = 12.4, 13.0  # hole for the 12 mm printed pin, radius of the pivot disc
 SEG = 256
 
 R_IN = (BAR_D + CLEARANCE) / 2
