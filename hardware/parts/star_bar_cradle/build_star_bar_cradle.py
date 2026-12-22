@@ -2,16 +2,17 @@
 Generates two versions (this folder):
 - star_bar_cradle.stl: bar in line with the star disc, open side up.
 - star_bar_cradle_sideways.stl: bar flat but turned 90 deg (along y, a T with the star),
-  centred on the star, open side up and both ends open so the bar can pass through.
+  centred on the star, open side up and both ends open so the bar can pass through. An arm
+  sloping up from the star (ARM_ANGLE) carries it above the servo.
 
-The servo star end (x < 23) is taken unchanged from star_hub_bar_enclosure.stl, the
+The servo star end is taken unchanged from star_hub_bar_enclosure.stl, the
 earlier version with a closed tube for a 25 mm bar. Coordinates are that file's, mm:
 star centre at the origin, x along the bar, z = 0 the flat underside.
 
 The cradle covers only the lower half of the bar, so the bar drops in from above. Each
 tie goes all the way round, in a groove under the cradle and over the bare top of the bar.
-The underside has 45 deg flanks down to a flat foot. Both versions print star-down without
-supports.
+The underside has 45 deg flanks down to a flat foot. Print star-down: the
+in-line version needs no supports, the sideways one needs them under the raised cradle.
 
 .venv/bin/python hardware/parts/star_bar_cradle/build_star_bar_cradle.py [OUT_DIR]
 """
@@ -35,7 +36,9 @@ STAR_X1 = 23.0  # the original part is kept up to here
 END_T = 4.0  # end wall the bar butts against
 TIE_W, TIE_DEPTH = 6.0, 1.5  # grooves, for ties up to 4.8 mm wide
 TIE_XS = (15.0, 55.0)  # groove centres along the cradle
-PLATE_W, PLATE_H = 24.0, 17.8  # the star's upright plate
+ARM_ANGLE = 45.0  # slope of the arm to the sideways cradle, from horizontal
+ARM_W = 24.0
+DISC_X1, DISC_R, DISC_T = 17.5, 21.0, 6.0  # star disc: kept up to DISC_X1, radius, thickness
 SEG = 256
 
 R_IN = (BAR_D + CLEARANCE) / 2
@@ -80,7 +83,8 @@ outer = CrossSection.batch_hull(
   [disc(R_OUT) ^ lower_half, CrossSection([[(-foot, 0), (foot, 0), (0, 1)]])]
 )
 
-star = load_stl(HERE / "star_hub_bar_enclosure.stl").trim_by_plane((-1, 0, 0), -STAR_X1)
+original = load_stl(HERE / "star_hub_bar_enclosure.stl")
+star = original.trim_by_plane((-1, 0, 0), -STAR_X1)
 band = CrossSection.square((200, 200), True) - disc(R_OUT - TIE_DEPTH)
 
 
@@ -103,9 +107,25 @@ def finish(part, name):
 EPS = 0.01  # overlap so the halves fuse
 finish(star + cradle(STAR_X1 - EPS, X1, X0), "star_bar_cradle.stl")
 
-axis_x = STAR_X1 + R_OUT  # cradle's near rim in line with the plate's outer face
+# sideways: the arm's underside runs from the disc's edge to the near edge of the foot
+axis_x = STAR_X1 + R_OUT
+slope = np.tan(np.radians(ARM_ANGLE))
+rise = (axis_x - foot - DISC_R) * slope
+top_x = axis_x - foot
+arm = CrossSection(
+  [[
+    (DISC_X1 - EPS, 0),
+    (DISC_R, 0),
+    (axis_x - foot, rise),
+    (axis_x, rise),
+    (axis_x, rise + WALL),
+    (top_x, DISC_T + (top_x - DISC_X1) * slope),
+    (DISC_X1 - EPS, DISC_T),
+  ]]
+)  # (x, z)
+arm = arm.extrude(ARM_W).rotate((90, 0, 0)).translate((0, ARM_W / 2, 0))
+bore = along_x(disc(R_IN), -LENGTH, LENGTH).rotate((0, 0, 90)).translate((axis_x, 0, rise))
 sideways = cradle(-LENGTH / 2, LENGTH / 2, -LENGTH / 2 - 1).rotate((0, 0, 90))
-# neck: carries the plate through to under the cradle, between the tie grooves
-neck = Manifold.cube((R_OUT + EPS, PLATE_W, PLATE_H)).translate((STAR_X1 - EPS, -PLATE_W / 2, 0))
-neck -= along_x(disc(R_IN), -LENGTH, LENGTH).rotate((0, 0, 90)).translate((axis_x, 0, 0))
-finish(star + neck + sideways.translate((axis_x, 0, 0)), "star_bar_cradle_sideways.stl")
+disc_only = original.trim_by_plane((-1, 0, 0), -DISC_X1)
+finish(disc_only + (arm - bore) + sideways.translate((axis_x, 0, rise)), "star_bar_cradle_sideways.stl")
+print("cradle raised", round(rise, 1), "mm, bar axis at z =", round(rise + AXIS_Z, 1))
