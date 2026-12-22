@@ -1,8 +1,8 @@
 """Half-round cradle for a 37 mm bar on a servo star horn, bar held by two zip ties.
 Generates two versions (this folder):
 - star_bar_cradle.stl: bar in line with the star disc, open side up.
-- star_bar_cradle_upright.stl: bar at 90 deg to the disc (along +z), closed back against
-  the star, open side facing away from it.
+- star_bar_cradle_sideways.stl: bar flat but turned 90 deg (along y, a T with the star),
+  centred on the star, open side up and both ends open so the bar can pass through.
 
 The servo star end (x < 23) is taken unchanged from star_hub_bar_enclosure.stl, the
 earlier version with a closed tube for a 25 mm bar. Coordinates are that file's, mm:
@@ -35,7 +35,6 @@ STAR_X1 = 23.0  # the original part is kept up to here
 END_T = 4.0  # end wall the bar butts against
 TIE_W, TIE_DEPTH = 6.0, 1.5  # grooves, for ties up to 4.8 mm wide
 TIE_XS = (15.0, 55.0)  # groove centres along the cradle
-TIE_XS_UPRIGHT = (24.0, 56.0)  # the lower tie has to pass above the star's plate
 PLATE_W, PLATE_H = 24.0, 17.8  # the star's upright plate
 SEG = 256
 
@@ -85,11 +84,12 @@ star = load_stl(HERE / "star_hub_bar_enclosure.stl").trim_by_plane((-1, 0, 0), -
 band = CrossSection.square((200, 200), True) - disc(R_OUT - TIE_DEPTH)
 
 
-def cradle(tie_xs) -> Manifold:
-  """In line with the star: end wall from STAR_X1, bar from X0 to X1."""
-  c = along_x(outer, STAR_X1, X1) - along_x(disc(R_IN), X0, X1 + 1)
-  for x in tie_xs:
-    c -= along_x(band, X0 + x - TIE_W / 2, X0 + x + TIE_W / 2)
+def cradle(x0, x1, bore_x0) -> Manifold:
+  """Cradle along x from x0 to x1, bored from bore_x0; grooves measured from x1 - LENGTH."""
+  c = along_x(outer, x0, x1) - along_x(disc(R_IN), bore_x0, x1 + 1)
+  for x in TIE_XS:
+    x += x1 - LENGTH
+    c -= along_x(band, x - TIE_W / 2, x + TIE_W / 2)
   return c
 
 
@@ -101,12 +101,11 @@ def finish(part, name):
 
 
 EPS = 0.01  # overlap so the halves fuse
-finish(star + cradle(TIE_XS).translate((-EPS, 0, 0)), "star_bar_cradle.stl")
+finish(star + cradle(STAR_X1 - EPS, X1, X0), "star_bar_cradle.stl")
 
-# bar axis x -> z, foot z -> x (against the plate), y flipped to keep it a rotation
-upright = cradle(TIE_XS_UPRIGHT).transform(
-  [[0, 0, 1, STAR_X1 - EPS], [0, -1, 0, 0], [1, 0, 0, -STAR_X1]]
-)
-# fill the gap between the plate and the 45 deg flanks
-fill = Manifold.cube((3, PLATE_W, PLATE_H)).translate((STAR_X1 - EPS, -PLATE_W / 2, 0))
-finish(star + upright + fill, "star_bar_cradle_upright.stl")
+axis_x = STAR_X1 + R_OUT  # cradle's near rim in line with the plate's outer face
+sideways = cradle(-LENGTH / 2, LENGTH / 2, -LENGTH / 2 - 1).rotate((0, 0, 90))
+# neck: carries the plate through to under the cradle, between the tie grooves
+neck = Manifold.cube((R_OUT + EPS, PLATE_W, PLATE_H)).translate((STAR_X1 - EPS, -PLATE_W / 2, 0))
+neck -= along_x(disc(R_IN), -LENGTH, LENGTH).rotate((0, 0, 90)).translate((axis_x, 0, 0))
+finish(star + neck + sideways.translate((axis_x, 0, 0)), "star_bar_cradle_sideways.stl")
