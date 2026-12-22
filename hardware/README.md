@@ -10,8 +10,9 @@ Run every script from the repo root with the project venv, e.g.
 One folder per part. Where there is a `build_*.py`, edit it and rerun; don't edit the STL.
 - `body_frame/`: `body-n.stl`, two end plates + two Ø25 mm tubes (reference).
 - `canhub_case/`: snap-fit case for the CAN hub, base + lid.
-- `torso_servo_mount/`: servo mount on the tubes. `_supported` = same, plus a post that holds the
-  far end of the servo shaft through `star_bar_yoke` (M6 pivot bolt).
+- `torso_servo_mount/`: servo mount on the tubes. `_supported` = same, plus a shelf under the servo,
+  a post that holds the far end of its shaft through `star_bar_yoke` (M6 pivot bolt), and two feet
+  strapped on the front hip-roll motors.
 - `undertray/`: zip-tie cable tray under the tubes for the CAN hub case.
 - `oak_mount/`: OAK-D Lite camera mount; `.3mf` = Bambu Studio project.
 - `stand/`: parking stand (2 towers + 2 floor bars).

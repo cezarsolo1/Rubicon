@@ -1,7 +1,14 @@
 """Torso servo mount with a second support for the servo shaft.
 Generates torso_servo_mount_supported.stl (this folder) from torso_servo_mount.stl.
 
-The mount is unchanged; a post is added on the right-hand end of the saddle. It holds an M6
+The original mount is kept and gets:
+- a shelf under the part of the servo that sticks out of its holder;
+- a post on the right-hand end of the saddle, for the far end of the shaft (below);
+- a foot under the holder and one under the post, resting on the two front hip-roll motors
+  (their housings are fixed to the body) on a 1 mm rubber pad. Each foot has two tunnels for
+  zip ties round the motor.
+
+The post holds an M6
 bolt in line with the servo shaft, on the far side of the bar, for the pivot arm of
 star_bar_cradle/star_bar_yoke.stl. The opening in the post is larger than the bolt, so the
 bolt is lined up with the real shaft and then clamped between two large washers.
@@ -36,6 +43,16 @@ BOLT_D = 6.5
 SADDLE_X1, SADDLE_Y0, SADDLE_Y1, SADDLE_TOP = 42.6, 55.0, 95.0, 42.7
 ROOT_Z = 14.0  # above the saddle's zip-tie slots
 CLEAR_Z = 35.0  # the dog's body is below this in front of the saddle
+MOTOR_X, MOTOR_Z, MOTOR_R = 75.0, 0.0, 28.5  # front hip-roll motors, axis along y
+PAD = 1.0  # rubber between foot and motor
+FOOT_IN, FOOT_OUT = 15.0, 12.0  # foot width either side of the motor's top; 174 mm in all, for a 180 mm bed
+FOOT_Y0, FOOT_Y1 = 121.0, 150.0  # the motor housings run from y = 120 to 171
+FOOT_TIE_YS = (128.0, 143.0)
+FOOT_TIE_Z, TIE_H, TIE_W = 32.3, 2.6, 6.0  # tunnel bottom, height, width (ties up to 5 mm)
+HOLDER_X0, HOLDER_X1, HOLDER_Z0 = -81.0, -51.0, 37.7  # holder walls, slab underside
+SHELF_X1, SHELF_TOP = -31.0, 46.7  # shelf: to just behind the servo's face, level with the box floor
+SHELF_Y0, SHELF_Y1 = 98.0, 156.3  # starts in front of the camera mount's lip
+RIGHT_FOOT_TOP = 41.0  # clear of the pivot bolt's washer
 CAMERA_Y1 = 99.0  # nothing above the saddle behind this: the camera mount sits there
 
 x0 = STAR_X + YOKE_W + BOLT_GAP
@@ -80,7 +97,40 @@ hole = CrossSection.batch_hull([
   for s in (-1, 1)])
 post = along_x(root, SADDLE_X1 - 0.5, x1) + along_x(root + arm + head - hole, x0, x1)
 
-mount = load_stl(HERE / "torso_servo_mount.stl") + post
+
+
+def box(lo, hi) -> Manifold:
+  return Manifold.cube(tuple(np.subtract(hi, lo))).translate(lo)
+
+
+def along_y(section: CrossSection, a, b) -> Manifold:
+  """Extrude an (x, z) section from y = a to b."""
+  return section.extrude(b - a).rotate((90, 0, 0)).translate((0, b, 0))
+
+
+def foot(section: CrossSection, side) -> Manifold:
+  """(x, z) section cut to the motor's round housing, with the tie tunnels."""
+  f = along_y(section, FOOT_Y0, FOOT_Y1)
+  motor = CrossSection.circle(MOTOR_R + PAD, 256).translate((side * MOTOR_X, MOTOR_Z))
+  f -= along_y(motor, FOOT_Y0 - 1, FOOT_Y1 + 1)
+  for y in FOOT_TIE_YS:
+    f -= box((min(side * 40, side * 110), y - TIE_W / 2, FOOT_TIE_Z),
+             (max(side * 40, side * 110), y + TIE_W / 2, FOOT_TIE_Z + TIE_H))
+  return f
+
+
+out, inn = MOTOR_X + FOOT_OUT, MOTOR_X - FOOT_IN
+bevel = out + HOLDER_X0  # how far the left foot sticks out past the holder's wall
+left_foot = foot(CrossSection([[
+  (-out, 0), (-inn, 0), (-inn, HOLDER_Z0 + 1), (HOLDER_X0 + 1, HOLDER_Z0 + 1),
+  (HOLDER_X0 + 1, HOLDER_Z0 + bevel), (HOLDER_X0, HOLDER_Z0 + bevel), (-out, HOLDER_Z0)]]), -1)
+right_foot = foot(CrossSection([[
+  (inn, 0), (out, 0), (out, RIGHT_FOOT_TOP), (x1 + 8, RIGHT_FOOT_TOP), (x1, RIGHT_FOOT_TOP + 8),
+  (x0, RIGHT_FOOT_TOP + 8), (x0, CLEAR_Z), (inn, CLEAR_Z)]]), 1)
+shelf = box((HOLDER_X1 - 1, SHELF_Y0, HOLDER_Z0), (SHELF_X1, SHELF_Y1, SHELF_TOP))
+
+assert left_foot.volume() > 5000 and right_foot.volume() > 5000
+mount = load_stl(HERE / "torso_servo_mount.stl") + post + left_foot + right_foot + shelf
 assert len(mount.decompose()) == 1
 save_stl(mount, OUT / "torso_servo_mount_supported.stl")
 lo, hi = np.array(mount.bounding_box()).reshape(2, 3)
