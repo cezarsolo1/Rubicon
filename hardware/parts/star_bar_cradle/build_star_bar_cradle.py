@@ -1,10 +1,10 @@
 """Half-round cradle for a 37 mm bar on a servo star horn, bar held by two zip ties.
 Generates two versions (this folder):
 - star_bar_cradle.stl: bar in line with the star disc, open side up.
-- star_bar_cradle_sideways.stl: the same, but the star disc is rolled 90 deg about the bar:
-  it stands upright past the end of the bar, screws going in across the bar. The bar stops
-  at the end wall, so it never covers them. x along the bar from the star, y along the
-  servo axis (servo on the flat -y side, screws from +y), z = 0 the underside.
+- star_bar_cradle_sideways.stl: the star disc stands upright beside the bar, its axis across
+  the bar, just past one end of the cradle. Both ends are open and the bar slides past the
+  disc. Servo on the outer (-y) side, screws from the bar side: slide the bar back to reach
+  them. x along the bar from the star, bar axis at y = 0, z = 0 the underside.
 
 The servo star end is taken unchanged from star_hub_bar_enclosure.stl, the
 earlier version with a closed tube for a 25 mm bar. Coordinates are that file's, mm:
@@ -38,8 +38,10 @@ END_T = 4.0  # end wall the bar butts against
 TIE_W, TIE_DEPTH = 6.0, 1.5  # grooves, for ties up to 4.8 mm wide
 TIE_XS = (15.0, 55.0)  # groove centres along the cradle
 DISC_X1, DISC_R, DISC_T = 17.5, 21.0, 6.0  # star disc: kept up to DISC_X1, radius, thickness
-WALL_X = 34.0  # sideways: star centre to the end wall, room for the screwdriver
-FLARE_X, FLARE = 24.0, 10.0  # sideways: neck widens at 45 deg from here, by this much
+CRADLE_X = 26.0  # sideways: star centre to the cradle's end, clear of a 10 mm screwdriver
+SCREW_GAP = 7.5  # sideways: disc face to the bar, room for the screw heads
+JOINT = 26.0  # sideways: length along the cradle that is joined to the disc's plate
+TIE_XS_SIDEWAYS = (31.0, 60.0)  # both past the joint
 SEG = 256
 
 R_IN = (BAR_D + CLEARANCE) / 2
@@ -89,10 +91,10 @@ star = original.trim_by_plane((-1, 0, 0), -STAR_X1)
 band = CrossSection.square((200, 200), True) - disc(R_OUT - TIE_DEPTH)
 
 
-def cradle(x0, x1, bore_x0) -> Manifold:
+def cradle(x0, x1, bore_x0, tie_xs=TIE_XS) -> Manifold:
   """Cradle along x from x0 to x1, bored from bore_x0; grooves measured from x1 - LENGTH."""
   c = along_x(outer, x0, x1) - along_x(disc(R_IN), bore_x0, x1 + 1)
-  for x in TIE_XS:
+  for x in tie_xs:
     x += x1 - LENGTH
     c -= along_x(band, x - TIE_W / 2, x + TIE_W / 2)
   return c
@@ -109,27 +111,25 @@ EPS = 0.01  # overlap so the halves fuse
 finish(star + cradle(STAR_X1 - EPS, X1, X0), "star_bar_cradle.stl")
 
 # sideways: disc upright (its y -> -z, thickness z -> y) resting on z = 0
-bar_x = WALL_X + END_T
-half_t = DISC_T / 2
-half_h = np.sqrt(DISC_R**2 - DISC_X1**2)  # disc half height where the neck starts
+inner_y = -(BAR_D / 2 + SCREW_GAP)  # disc face towards the bar
+outer_y = inner_y - DISC_T
+half_h = np.sqrt(DISC_R**2 - DISC_X1**2)  # disc half height where the plate starts
 disc_up = original.trim_by_plane((-1, 0, 0), -DISC_X1).transform(
-  [[1, 0, 0, 0], [0, 0, 1, -half_t], [0, -1, 0, DISC_R]]
+  [[1, 0, 0, 0], [0, 0, 1, outer_y], [0, -1, 0, DISC_R]]
 )
 nx = DISC_X1 - EPS
-low = DISC_R - half_h
+low, high = DISC_R - half_h, DISC_R + half_h
+joint_x = CRADLE_X + JOINT
 side = CrossSection(
-  [[(nx, low), (nx + low, 0), (bar_x, 0), (bar_x, AXIS_Z), (WALL_X, AXIS_Z), (nx, DISC_R + half_h)]]
+  [[(nx, low), (nx + low, 0), (joint_x, 0), (joint_x, AXIS_Z), (CRADLE_X + high - AXIS_Z, AXIS_Z), (CRADLE_X, high), (nx, high)]]
 )  # (x, z)
 top = CrossSection(
-  [[
-    (nx, -half_t),
-    (bar_x, -half_t),
-    (bar_x, half_t + FLARE),
-    (FLARE_X + FLARE, half_t + FLARE),
-    (FLARE_X, half_t),
-    (nx, half_t),
-  ]]
+  [[(nx, outer_y), (joint_x, outer_y), (joint_x, 0), (CRADLE_X, 0), (CRADLE_X, inner_y), (nx, inner_y)]]
 )  # (x, y)
-neck = side.extrude(200).rotate((90, 0, 0)).translate((0, 100, 0)) ^ top.extrude(200)
-sideways = cradle(WALL_X, bar_x + LENGTH, bar_x)
-finish(disc_up + neck + sideways, "star_bar_cradle_sideways.stl")
+plate = side.extrude(200).rotate((90, 0, 0)).translate((0, 100, 0)) ^ top.extrude(200)
+# above the rim keep only the plate itself, so the bar stays clear
+plate -= Manifold.cube((200, 200, 100)).translate((0, inner_y, AXIS_Z))
+plate -= along_x(disc(R_IN), 0, 200)
+end_x = CRADLE_X + LENGTH
+sideways = cradle(CRADLE_X, end_x, CRADLE_X - 1, TIE_XS_SIDEWAYS)
+finish(disc_up + plate + sideways, "star_bar_cradle_sideways.stl")
