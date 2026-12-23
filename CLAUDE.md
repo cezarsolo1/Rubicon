@@ -30,7 +30,8 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
     Studio project), `stand/` (parking stand: 2 towers + 2 floor bars; `view_stand.py`).
     `star_bar_cradle/` (servo star horn to a zip-tied Ø37 mm bar; `star_bar_yoke` pairs with
     `torso_servo_mount_supported.stl`, which holds the shaft at both ends).
-  - `electronics/`: wiring diagram link and notes. `BOM.md`: parts list (empty so far).
+  - `electronics/`: wiring diagram link and notes. `BOM.md`: parts list (torso servo and
+    linear actuator so far).
 - `software/`
   - `control/motors/`: RS00 CAN tools (`rs_at.py`, `rs_can_watch.py`), motor map
     `rs_dog_motors.json` (IDs, signs, home angles), `CAN.md` (setup, timing, troubleshooting).
@@ -76,6 +77,16 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
 
 ## Current status and next steps
 Keep this section up to date at the end of each working session.
+
+As of 2026-12-23:
+- Torso servo = DS5160 (6-8.4 V, about 65 kg.cm stall at 7.4 V), driven by an ESP32
+  (`modules/servo_keyboard_control.py`). The "bar" it lifts = a VEVOR 12 V linear actuator,
+  500 mm stroke, 625 to 1125 mm long, about 1.5 kg. Specs and links in `hardware/BOM.md`.
+- Problem: the servo can't lift the actuator. First check: its power supply (voltage, amps).
+- Decided: hold the actuator at its motor end. `star_bar_yoke` still fits a plain 37 mm tube;
+  redesign it once the motor end is measured.
+- `torso_servo_mount_supported.stl`, `star_bar_yoke.stl` and `pivot_m6_adapter.stl` (M6 x 40
+  button-head bolt) are designed, not confirmed printed. The shaft position is an estimate.
 
 As of 2026-12-20:
 - Walking: round 19 (`software/control/policy/round19_go2_recipe/`), Unitree's Go2 reward recipe on
