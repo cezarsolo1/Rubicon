@@ -82,7 +82,8 @@ As of 2026-12-23:
 - Torso servo = DS5160 (6-8.4 V, about 65 kg.cm stall at 7.4 V), driven by an ESP32
   (`modules/servo_keyboard_control.py`). The "bar" it lifts = a VEVOR 12 V linear actuator,
   500 mm stroke, 625 to 1125 mm long, about 1.5 kg. Specs and links in `hardware/BOM.md`.
-- Problem: the servo can't lift the actuator. First check: its power supply (voltage, amps).
+- The servo lifts the actuator. It could not before because the bench supply's current limit was
+  at about 0.9 A, which pulled 8.1 V down to 3.9 V. Set the limit to about 5 A at 7.4 V.
 - Decided: hold the actuator at its motor end. `star_bar_yoke` still fits a plain 37 mm tube;
   redesign it once the motor end is measured.
 - `torso_servo_mount_supported.stl`, `star_bar_yoke.stl` and `pivot_m6_adapter.stl` (M6 x 40
