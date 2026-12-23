@@ -86,6 +86,8 @@ As of 2026-12-23:
   at about 0.9 A, which pulled 8.1 V down to 3.9 V. Set the limit to about 5 A at 7.4 V.
 - Decided: hold the actuator at its motor end. `star_bar_yoke` still fits a plain 37 mm tube;
   redesign it once the motor end is measured.
+- The first printed `star_bar_yoke` broke through its star slots in a quick move. The new one has
+  a larger, 10 mm disc (same slots and fit), not printed yet: print it solid, and move slowly.
 - `torso_servo_mount_supported.stl`, `star_bar_yoke.stl` and `pivot_m6_adapter.stl` (M6 x 40
   button-head bolt) are designed, not confirmed printed. The shaft position is an estimate.
 

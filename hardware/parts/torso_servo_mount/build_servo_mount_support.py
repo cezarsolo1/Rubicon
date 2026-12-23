@@ -205,8 +205,7 @@ def at(m: Manifold, x, y) -> Manifold:
 
 
 yoke = load_stl(HERE.parent / "star_bar_cradle/star_bar_yoke.stl")
-turned = nut.rotate((0, 0, 90))
-plate = [at(mount, 3, 70), at(yoke, 2, 5), at(turned, 122, 4), at(turned, 122, 37), at(pin_flat, 158, 15)]
+plate = [at(mount, 3, 72.5), at(yoke, 2, 5), at(nut, 126, 1), at(nut, 126, 37), at(pin_flat, 158, 15)]
 for i, p in enumerate(plate):
   for q in plate[:i]:
     assert (p ^ q).is_empty(), "parts overlap on the plate"

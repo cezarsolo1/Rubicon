@@ -9,14 +9,15 @@ Generates (this folder):
   and the zip ties carry the bar. Star screws and pivot pin go in from the bar side, before the
   bar. As printed: x along the bar from the star, servo on the -y side, open side up.
 
-The servo star end is taken unchanged from star_hub_bar_enclosure.stl, the
-earlier version with a closed tube for a 25 mm bar. Coordinates are that file's, mm:
+The cradle's star end is taken unchanged from star_hub_bar_enclosure.stl, the earlier version
+with a closed tube for a 25 mm bar. The yoke only takes its star slots: the 6 mm disc broke
+through them, so the yoke's disc is larger and thicker, with channels for the screw heads. Coordinates are that file's, mm:
 star centre at the origin, x along the bar, z = 0 the flat underside.
 
 The cradle covers only the lower half of the bar, so the bar drops in from above. Each
 tie goes all the way round, in a groove under the cradle and over the bare top of the bar.
 The underside has 45 deg flanks down to a flat foot. All parts
-print on that foot; the upright disc of the yoke needs a little support.
+print on that foot; the upright disc of the yoke stands on it too.
 
 .venv/bin/python hardware/parts/star_bar_cradle/build_star_bar_cradle.py [OUT_DIR]
 """
@@ -40,13 +41,16 @@ STAR_X1 = 23.0  # the original part is kept up to here
 END_T = 4.0  # end wall the bar butts against
 TIE_W, TIE_DEPTH = 6.0, 1.5  # grooves, for ties up to 4.8 mm wide
 TIE_XS = (15.0, 55.0)  # groove centres along the cradle
-DISC_X1, DISC_R, DISC_T = 17.5, 21.0, 6.0  # star disc: kept up to DISC_X1, radius, thickness
+DISC_T = 6.0  # thickness of the original star disc, under the screw heads
 # Yoke
 CRADLE_X = 26.0  # star centre to the cradle's end, clear of a 10 mm screwdriver
 SCREW_GAP = 5.0  # arms to the bar, room for the star's screw heads and the pin's head
-ARM_X = 21.5  # from here the arms are as thick as the bar allows
+ARM_X = 21.5  # from here the pivot arm is as thick as the bar allows
+STAR_R, STAR_FOOT = 26.6, 8.0  # star disc: radius (down to z = 0), half width of its flat foot
+HEAD_W, HEAD_R = 8.0, 18.5  # channels for the star's screw heads: width, outer end
 JOINT = 26.0  # length along the cradle that is joined to the arms
 YOKE_TIE_XS = (31.0, 60.0)  # past the joint
+DISC_R = 21.0  # original star disc
 SHAFT_OFFSET = 2.8  # fitted, the bar axis is this far above the shaft: its tail clears the mount
 PIVOT_D, PIVOT_R = 12.4, 13.0  # hole for the 12 mm printed pin, radius of the pivot disc
 SEG = 256
@@ -119,20 +123,19 @@ finish(star + cradle(STAR_X1 - EPS, X1, X0), "star_bar_cradle.stl")
 
 # --- Yoke ---
 shaft_z = AXIS_Z + SHAFT_OFFSET
-# star disc upright (its y -> -z, thickness z -> y)
 inner_y = -(BAR_D / 2 + SCREW_GAP)  # disc face towards the bar
 outer_y = inner_y - DISC_T
-half_h = np.sqrt(DISC_R**2 - DISC_X1**2)  # disc half height where the arm starts
-low, high = shaft_z - half_h, shaft_z + half_h
-disc_up = original.trim_by_plane((-1, 0, 0), -DISC_X1).transform(
-  [[1, 0, 0, 0], [0, 0, 1, outer_y], [0, -1, 0, shaft_z]]
-)
-nx, joint_x = DISC_X1 - EPS, CRADLE_X + JOINT
+nx, joint_x = 0.0, CRADLE_X + JOINT
 arm_y = -(BAR_D / 2 + 1.0)  # 1 mm clear of the bar
 
 
+def upright(side, y0, y1) -> Manifold:
+  """Extrude an (x, z) section from y0 to y1."""
+  return side.extrude(y1 - y0).rotate((90, 0, 0)).translate((0, y1, 0))
+
+
 def arm(side, x0) -> Manifold:
-  """Arm on -y from an (x, z) outline, thickened towards the bar past the screws."""
+  """Arm on -y from an (x, z) outline, thickened towards the bar past the pin's head."""
   top = CrossSection(
     [[(x0, outer_y), (joint_x, outer_y), (joint_x, 0), (CRADLE_X, 0), (CRADLE_X, arm_y),
       (ARM_X, arm_y), (ARM_X, inner_y), (x0, inner_y)]]
@@ -140,9 +143,27 @@ def arm(side, x0) -> Manifold:
   return side.extrude(200).rotate((90, 0, 0)).translate((0, 100, 0)) ^ top.extrude(200)
 
 
-star_arm = arm(CrossSection(
-  [[(nx, low), (nx + low, 0), (joint_x, 0), (joint_x, AXIS_Z), (CRADLE_X, AXIS_Z), (nx, high)]]
-), nx)
+# Star side: one plate as thick as the bar allows, disc and arm together.
+slots = CrossSection.circle(DISC_R - 0.5, SEG) - original.slice(DISC_T / 2)
+star_side = CrossSection.batch_hull([
+  CrossSection.circle(STAR_R, SEG).translate((0, shaft_z)),
+  CrossSection([[(-STAR_FOOT, 0), (STAR_FOOT, 0), (0, 1)]]),
+])
+star_side += CrossSection.batch_hull([
+  CrossSection.circle(STAR_R, SEG).translate((0, shaft_z)) ^ CrossSection.square((100, 200)),
+  CrossSection([[(0, 0), (joint_x, 0), (joint_x, AXIS_Z)]]),
+])
+star_arm = upright(star_side, outer_y, arm_y)
+star_arm += arm(CrossSection([[(CRADLE_X, 0), (joint_x, 0), (joint_x, AXIS_Z), (CRADLE_X, AXIS_Z)]]), 0)
+bar_side = CrossSection.square((2 * HEAD_R - HEAD_W, HEAD_W), True)
+channels = bar_side + bar_side.rotate(90)
+for i in range(4):
+  a = np.radians(90 * i)
+  channels += CrossSection.circle(HEAD_W / 2, 64).translate(
+    tuple((HEAD_R - HEAD_W / 2) * np.array([np.cos(a), np.sin(a)])))
+star_holes = upright(slots.translate((0, shaft_z)), outer_y - 1, 0)
+star_holes += upright(channels.translate((0, shaft_z)), inner_y, 0)
+
 pivot_side = CrossSection.batch_hull([
   CrossSection.circle(PIVOT_R, SEG).translate((0, shaft_z)),
   CrossSection([[(-8, 0), (CRADLE_X, 0), (CRADLE_X, AXIS_Z)]]),
@@ -152,5 +173,5 @@ pivot_arm = arm(pivot_side, -50).mirror((0, 1, 0))
 
 yoke = cradle(CRADLE_X, CRADLE_X + LENGTH, CRADLE_X - 1, YOKE_TIE_XS)
 yoke += (star_arm + pivot_arm) - along_x(disc(R_IN), -100, 200)
-finish(yoke + disc_up, "star_bar_yoke.stl")
+finish(yoke - (star_holes ^ upright(CrossSection.square((60, 60), True).translate((0, shaft_z)), -100, arm_y + EPS)), "star_bar_yoke.stl")
 print("star's servo face to the pivot arm's outer face", round(-2 * outer_y, 1), "mm")
