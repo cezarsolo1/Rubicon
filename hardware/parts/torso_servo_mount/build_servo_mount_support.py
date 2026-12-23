@@ -13,6 +13,8 @@ The original mount is kept and gets:
 - a foot under the holder and one under the post, resting on the two front hip-roll motors
   (their housings are fixed to the body) on a 1 mm rubber pad. Each foot has two tunnels for
   zip ties round the motor.
+The two ribs that stuck into the left tube groove are cut back, so that it is round over its
+full length and sits on the tube.
 
 The post holds the
 pin in line with the servo shaft, on the far side of the bar, for the pivot arm of
@@ -51,6 +53,7 @@ HEAD_D, HEAD_T = 20.0, 3.5  # head between the yoke and the bar (5 mm there)
 YOKE_T = 6.0  # thickness of the yoke's pivot arm
 NUT_AF, NUT_T, THREAD_PLAY = 30.0, 8.0, 0.35  # across flats, thickness, radial play
 SADDLE_X1, SADDLE_Y0, SADDLE_Y1, SADDLE_TOP = 42.6, 55.0, 95.0, 42.7
+TUBE_X, TUBE_Z, GROOVE_R = 26.1, -8.69, 12.8  # grooves for the two body tubes (25 mm)
 ROOT_Z = 14.0  # above the saddle's zip-tie slots
 CLEAR_Z = 35.0  # the dog's body is below this in front of the saddle
 MOTOR_X, MOTOR_Z, MOTOR_R = 75.0, 0.0, 28.5  # front hip-roll motors, axis along y
@@ -141,7 +144,11 @@ right_foot = foot(CrossSection([[
 shelf = box((HOLDER_X1 - 1, SHELF_Y0, HOLDER_Z0), (SHELF_X1, SHELF_Y1, SHELF_TOP))
 
 assert left_foot.volume() > 5000 and right_foot.volume() > 5000
-mount = load_stl(HERE / "torso_servo_mount.stl") + post + left_foot + right_foot + shelf
+mount = load_stl(HERE / "torso_servo_mount.stl")
+for side in (-1, 1):
+  groove = CrossSection.circle(GROOVE_R, 256).translate((side * TUBE_X, TUBE_Z))
+  mount -= along_y(groove, SADDLE_Y0 - 5, SADDLE_Y1 + 5)
+mount += post + left_foot + right_foot + shelf
 assert len(mount.decompose()) == 1
 save_stl(mount, OUT / "torso_servo_mount_supported.stl")
 lo, hi = np.array(mount.bounding_box()).reshape(2, 3)
