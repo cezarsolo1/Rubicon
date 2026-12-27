@@ -14,6 +14,15 @@ Positions are along the body, measured forward from its centre (mm):
                      the tray's tube ties (~+78).
   second battery     120 x 75 x 65 mm, 500 g, on top of the tubes at +25..-95, centred
                      across (5 mm behind the saddle, ~9 mm inside the hip motors).
+  star bar yoke      ears either side of the servo holder, cradle on top, bar hanging under it and
+                     pointing forward. Moved 8 mm forward and 4 mm out from the servo axis the
+                     parts were drawn for, so it clears the holder; limited to -10..+90 deg
+                     (lower, the bar hits the front-left hip motor).
+                     The star horn is on the outer side: the servo has to be turned round (or
+                     the yoke mirrored) to build it. Drive it with the `bar_servo` slider in the
+                     viewer (rad, 0 = level, + = up).
+Estimates, not measured: servo axis position (from the yoke/holder fit), servo body, bar
+length, bar weight and servo torque.
 """
 import sys
 import tempfile
@@ -34,7 +43,49 @@ MOUNT_SHIFT = -25.0               # mm: torso_servo_mount.stl y is +55..+160 -> 
 SERVO_KG = 0.10                   # mount + servo, estimate
 BAT_L, BAT_W, BAT_H, BAT_KG = 0.120, 0.075, 0.065, 0.5
 BAT_FRONT = (55.0 + MOUNT_SHIFT - 5.0) / 1000   # 5 mm behind the saddle
+# Yoke STL frame: x = along the bar, y = left, z = up; servo axis along y at x = 0, z = 26.6.
+YOKE_AXIS_Z = 26.6                # mm, centre of the star recess
+YOKE_SHIFT = (8.0, 4.0)           # mm fwd, out: clearance to swing round the holder
+SERVO_AXIS = (138.8 + MOUNT_SHIFT + YOKE_SHIFT[0], 57.7 + YOKE_SHIFT[1], 62.0)  # mm fwd, left, up
+BAR_START, BAR_Z, BAR_R = 26.0, 23.8, 18.75     # mm, yoke frame; R from the 37.6 mm bore
+BAR_LEN = 300.0                   # mm, guess
+YOKE_KG, BAR_KG = 0.08, 0.15      # guesses, on top of TOTAL_KG (weighed without them)
+BAR_SERVO_NM = 6.0                # guess (60 kg*cm class servo)
 TUBE_TOP = (ut.TUBE_Z_BODY + ut.TUBE_R) / 1000
+
+
+def add_servo_bar(spec, trunk, vis, min_deg=-10):
+    """Servo mount, servo, yoke and bar on `trunk`, with the `bar_servo` joint and actuator."""
+    mount = ut.load_stl(ut.PARTS / "torso_servo_mount/torso_servo_mount.stl")
+    mount[..., 1] += ut.BODY_Y_CENTRE + MOUNT_SHIFT
+    mount_t = body_to_trunk(mount)
+    vis(trunk, "servo_mount", mount_t, [0.95, 0.75, 0.1, 1])
+    trunk.add_geom(name="servo_mass", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[0.01, 0, 0],
+                   pos=mount_t.reshape(-1, 3).mean(0).tolist(), mass=SERVO_KG, contype=0,
+                   conaffinity=0, group=4)
+
+    # Servo body in its holder, then yoke + bar on the servo axis (trunk frame: x fwd, y left),
+    # rolled 180 deg so the cradle is above the bar.
+    ax = np.array(SERVO_AXIS) / 1000
+    trunk.add_geom(name="servo_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.0325, 0.019, 0.015],
+                   pos=[(123.5 + MOUNT_SHIFT) / 1000, 0.058, ax[2]], contype=0, conaffinity=0,
+                   density=0, rgba=[0.1, 0.1, 0.12, 1])
+    arm = trunk.add_body(name="bar", pos=ax.tolist(), quat=[0, 1, 0, 0])
+    arm.add_joint(name="bar_servo", type=mujoco.mjtJoint.mjJNT_HINGE, axis=[0, 1, 0],
+                  limited=1, range=[np.radians(min_deg), np.pi / 2])
+    yoke = ut.load_stl(ut.PARTS / "star_bar_yoke/star_bar_yoke.stl") - [0, 0, YOKE_AXIS_Z]
+    vis(arm, "yoke", yoke / 1000, [0.85, 0.2, 0.25, 1])
+    arm.add_geom(name="yoke_mass", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[0.01, 0, 0],
+                 pos=[0.035, 0, 0], mass=YOKE_KG, contype=0, conaffinity=0, group=4)
+    arm.add_geom(name="bar", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+                 size=[BAR_R / 1000, BAR_LEN / 2000, 0], quat=[0.7071, 0, 0.7071, 0],
+                 pos=[(BAR_START + BAR_LEN / 2) / 1000, 0, (BAR_Z - YOKE_AXIS_Z) / 1000],
+                 mass=BAR_KG, contype=1, conaffinity=1, rgba=[0.75, 0.77, 0.8, 1])
+    spec.add_actuator(name="bar_servo", target="bar_servo", trntype=mujoco.mjtTrn.mjTRN_JOINT,
+                      gaintype=mujoco.mjtGain.mjGAIN_FIXED, gainprm=[40] + [0] * 9,
+                      biastype=mujoco.mjtBias.mjBIAS_AFFINE, biasprm=[0, -40, -2] + [0] * 7,
+                      ctrllimited=1, ctrlrange=[np.radians(min_deg), np.pi / 2],
+                      forcelimited=1, forcerange=[-BAR_SERVO_NM, BAR_SERVO_NM])
 
 
 def build():
@@ -66,13 +117,7 @@ def build():
     col(trunk, "tray_c", [0.0875, 0.046, 0.009], [0, 0, -0.0242])
     col(trunk, "case_c", [0.0452, 0.0299, 0.00985], [-0.027, 0, -0.04305])
 
-    mount = ut.load_stl(ut.PARTS / "torso_servo_mount/torso_servo_mount.stl")
-    mount[..., 1] += ut.BODY_Y_CENTRE + MOUNT_SHIFT
-    mount_t = body_to_trunk(mount)
-    vis(trunk, "servo_mount", mount_t, [0.95, 0.75, 0.1, 1])
-    trunk.add_geom(name="servo_mass", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[0.01, 0, 0],
-                   pos=mount_t.reshape(-1, 3).mean(0).tolist(), mass=SERVO_KG, contype=0,
-                   conaffinity=0, group=4)
+    add_servo_bar(spec, trunk, vis)
     trunk.add_geom(name="battery2", type=mujoco.mjtGeom.mjGEOM_BOX,
                    size=[BAT_L / 2, BAT_W / 2, BAT_H / 2],
                    pos=[BAT_FRONT - BAT_L / 2, 0, TUBE_TOP + BAT_H / 2], contype=1,
@@ -117,10 +162,11 @@ def build():
                           gaintype=mujoco.mjtGain.mjGAIN_FIXED, gainprm=[20] + [0] * 9,
                           biastype=mujoco.mjtBias.mjBIAS_AFFINE, biasprm=[0, -20, -1] + [0] * 7,
                           forcelimited=1, forcerange=[-14, 14])
+    joints.insert(0, "bar_servo")   # actuator order: add_servo_bar made its own first
     m = spec.compile()
     m.dof_armature[6:] = 0.018     # RS00 rotor through the gearbox, as in training
     m.dof_frictionloss[6:] = 0.15
-    extra = TOTAL_KG - float(m.body_mass.sum())   # the rest: electronics, wiring
+    extra = TOTAL_KG + YOKE_KG + BAR_KG - float(m.body_mass.sum())   # the rest: electronics, wiring
     m.body_mass[m.body("trunk").id] += extra
     d = mujoco.MjData(m)
     vs.park(m, d)

@@ -24,7 +24,7 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
 - `hardware/`: see `hardware/README.md`.
   - `parts/`: 3D-printed parts, one folder each (script, STL, slicer .3mf together; edit the
     script, not the STL). `body_frame/` (`body-n.stl`: two end plates + two Ø25 mm tubes),
-    `canhub_case/` (snap base + lid), `torso_servo_mount/`, `undertray/` (zip-tie cable tray
+    `canhub_case/` (snap base + lid), `torso_servo_mount/`, `star_bar_yoke/` (bar on the servo), `undertray/` (zip-tie cable tray
     under the tubes for the CAN hub case; `view_undertray.py` shows it on the sim dog),
     `oak_mount/` (OAK-D Lite on the servo mount saddle, camera 20 deg up; `.3mf` = Bambu
     Studio project), `stand/` (parking stand: 2 towers + 2 floor bars; `view_stand.py`).
@@ -48,7 +48,7 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
     with the arm: `build_dog.py` generates `dog.xml`, `dog_with_arm.xml` and `meshes/` from
     `hardware/Full_dog.stl` (edit the script, not the XML; restore the STL with
     `git checkout 72e3c33 -- hardware/Full_dog.stl` before rebuilding); `view_dog_arm.py`
-    opens dog + arm. `view_full_build.py` = the full build (servo mount, second battery,
+    opens dog + arm. `view_full_build.py` = the full build (servo mount, bar on its yoke, second battery,
     tray, CAN case) parked on the stand with physics at the measured 6.0 kg; `out.png`
     argument = settle, report and render.
   - `sim/training/`: the mjlab additions used to train the walking policies (dog model,
@@ -56,6 +56,7 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
     commands.
   - `infra/`: placeholder so far.
 - `modules/`: add-on modules. `ro-arm/` = RoArm-M2 MuJoCo model, URDF, `view.py`;
+  `painting_project/` = paint roller on the servo bar, with drivers and control (see its README);
   `servo_keyboard_control.py` drives a serial servo from the keyboard.
 - `docs/notes/`: learning notes (RS00 motor to leg, single-actuator worked example).
 
@@ -74,6 +75,17 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
 
 ## Current status and next steps
 Keep this section up to date at the end of each working session.
+
+As of 2026-12-27:
+- Painting project (`modules/painting_project/`, simulation only): paint roller on a linear piston
+  (0.5 m travel) on the servo bar. `control/go_to.py`: type a height, the OAK-D Lite depth gives the
+  wall distance, a touch sensor finds the wall, the roller rolls and paints at 5 N.
+  `drivers/` = servo (ESP32 serial, tested only against a fake ESP32), piston, camera, touch.
+- `view_full_build.py` now has the bar on its yoke (`hardware/parts/star_bar_yoke/`). To build it, the
+  servo must be turned round or the yoke mirrored, and the axis moved 8 mm forward, 4 mm out.
+- Guesses to replace with real values: servo model and torque (6 N*m), piston, bar, roller.
+- Next: choose the piston and how to feel the wall (motor current + soft spring, or a load cell),
+  try the servo driver on the real servo, check whether the 6 kg dog tips with the arm out.
 
 As of 2026-12-20:
 - Walking: round 19 (`software/control/policy/round19_go2_recipe/`), Unitree's Go2 reward recipe on
