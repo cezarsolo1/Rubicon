@@ -38,8 +38,9 @@ def find_port():
 class Servo:
     """real=False only keeps track of the position and sends nothing (the simulation reads it)."""
 
-    def __init__(self, real=False, port=None):
+    def __init__(self, real=False, port=None, low=MIN_DEG, high=MAX_DEG):
         self.angle = 0.0
+        self.low, self.high = low, high
         self.serial = None
         self.wait = real       # move_to takes real time; the simulation switches this on too
         if real:
@@ -57,7 +58,7 @@ class Servo:
 
     def step_to(self, deg, dt):
         """Move towards `deg` for one control step of `dt` s, no faster than MAX_SPEED."""
-        deg = min(max(deg, MIN_DEG), MAX_DEG)
+        deg = min(max(deg, self.low), self.high)
         most = MAX_SPEED * dt
         self.angle += min(max(deg - self.angle, -most), most)
         if self.serial:

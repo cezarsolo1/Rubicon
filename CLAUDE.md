@@ -57,6 +57,7 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
   - `infra/`: placeholder so far.
 - `modules/`: add-on modules. `ro-arm/` = RoArm-M2 MuJoCo model, URDF, `view.py`;
   `painting_project/` = paint roller on the servo bar, with drivers and control (see its README);
+  `smart-art/` = wall pen plotter with the bar upright on the dog, draws SVGs (see its README);
   `servo_keyboard_control.py` drives a serial servo from the keyboard.
 - `docs/notes/`: learning notes (RS00 motor to leg, single-actuator worked example).
 
@@ -77,6 +78,10 @@ Top level: `hardware/` (physical build), `software/` (everything that runs or si
 Keep this section up to date at the end of each working session.
 
 As of 2026-12-27:
+- Smart art (`modules/smart-art/`, simulation only): dog faces the wall, bar points up and tilts +/-45
+  deg, piston sets the reach, pen lift at the tip; `control/draw.py file.svg`. For murals:
+  `control/spray.py` (spray nozzle at the tip, pot + compressor on the ground, hoses, colours from the SVG). Needs a new servo mount
+  (shaft forward, centred), a new place for the camera, and a precise servo.
 - Painting project (`modules/painting_project/`, simulation only): paint roller on a linear piston
   (0.5 m travel) on the servo bar. `control/go_to.py`: type a height, the OAK-D Lite depth gives the
   wall distance, a touch sensor finds the wall, the roller rolls and paints at 5 N.

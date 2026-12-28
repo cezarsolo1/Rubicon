@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
+  <!-- 1 mm per unit at the normal size. Back to front: purple, orange, white, black. -->
+  <circle cx="210" cy="210" r="205" fill="#5b2a86"/>
+  <g fill="#ff7a00">
+    <ellipse cx="125" cy="255" rx="82" ry="102"/>
+    <ellipse cx="295" cy="255" rx="82" ry="102"/>
+    <ellipse cx="170" cy="252" rx="78" ry="114"/>
+    <ellipse cx="250" cy="252" rx="78" ry="114"/>
+    <ellipse cx="210" cy="250" rx="68" ry="118"/>
+  </g>
+  <g fill="#ffffff" stroke="#000000">
+    <path d="M95 235 L140 168 L188 235 Z"/>
+    <path d="M232 235 L280 168 L325 235 Z"/>
+  </g>
+  <g fill="#000000">
+    <circle cx="148" cy="214" r="14"/>
+    <circle cx="272" cy="214" r="14"/>
+    <path d="M210 238 L226 264 L194 264 Z"/>
+    <path d="M85 270 Q210 330 335 270 Q300 352 210 352 Q120 352 85 270 Z"/>
+    <path d="M192 142 Q196 108 172 88 L204 70 Q228 100 230 142 Z"/>
+    <path transform="translate(113 90) scale(.92)" d="M-52 -14 Q-22 -32 -9 -16 L-6 -32 L0 -23 L6 -32 L9 -16 Q22 -32 52 -14 Q38 -4 36 14 Q22 4 14 12 L0 28 L-14 12 Q-22 4 -36 14 Q-38 -4 -52 -14 Z"/>
+    <path transform="translate(306 86) scale(.92)" d="M-52 -14 Q-22 -32 -9 -16 L-6 -32 L0 -23 L6 -32 L9 -16 Q22 -32 52 -14 Q38 -4 36 14 Q22 4 14 12 L0 28 L-14 12 Q-22 4 -36 14 Q-38 -4 -52 -14 Z"/>
+  </g>
+  <g fill="none" stroke="#000000">
+    <path d="M176 146 Q120 128 78 172 Q22 250 74 332 Q110 372 160 358 Q210 384 260 358 Q310 372 346 332 Q398 250 342 172 Q300 128 244 146"/>
+  </g>
+  <g fill="#ffffff">
+    <path d="M136 291 L170 299 L168 326 L140 318 Z"/>
+    <path d="M284 291 L250 299 L252 326 L280 318 Z"/>
+  </g>
+</svg>
